@@ -24,6 +24,8 @@ type SplitRule = (typeof Constants.public.Enums.split_rule)[number]
 export interface ExpenseDraft {
   amount: string; description: string; category: Category; splitRule: SplitRule;
   paidBy: string; customOtherShare: string; expenseDate: string
+  /** Solo per le spese future: conta subito nel saldo invece che dalla data. */
+  countEarly: boolean
 }
 interface Props {
   profiles: Profile[]; currentUserId: string; suggestions?: ExpenseSuggestion[]
@@ -33,7 +35,7 @@ export function ExpenseForm({ profiles, currentUserId, suggestions = [], redirec
   const router = useRouter()
   const [draft, setDraft] = useState<ExpenseDraft>({
     amount: '', description: '', category: 'spesa_alimentare', splitRule: 'sixty_forty',
-    paidBy: currentUserId, customOtherShare: '', expenseDate: todayISO(), ...initialDraft,
+    paidBy: currentUserId, customOtherShare: '', expenseDate: todayISO(), countEarly: false, ...initialDraft,
   })
   const [touched, setTouched] = useState(Boolean(initialDraft))
   const [state, setState] = useState<ExpenseFormState>({})
@@ -69,7 +71,8 @@ export function ExpenseForm({ profiles, currentUserId, suggestions = [], redirec
       || !Constants.public.Enums.split_rule.includes(d.splitRule as SplitRule)
       || typeof d.paidBy !== 'string' || !profiles.some((p) => p.id === d.paidBy)
       || typeof d.customOtherShare !== 'string' || typeof d.expenseDate !== 'string') return
-    setDraft(d as unknown as ExpenseDraft); setTouched(true)
+    // Le bozze salvate prima della spunta non hanno countEarly.
+    setDraft({ ...(d as unknown as ExpenseDraft), countEarly: d.countEarly === true }); setTouched(true)
   }
   const warningRef = useRef<string | undefined>(undefined)
   function finish() {
@@ -134,6 +137,7 @@ export function ExpenseForm({ profiles, currentUserId, suggestions = [], redirec
         customOtherShare={draft.customOtherShare} onCustomOtherShareChange={(v) => change('customOtherShare', v)}
         paidBy={draft.paidBy} onPaidByChange={(v) => change('paidBy', v)}
         expenseDate={draft.expenseDate} onExpenseDateChange={(v) => change('expenseDate', v)}
+        countEarly={draft.countEarly} onCountEarlyChange={(v) => change('countEarly', v)}
         attachmentsSlot={<details className="rounded-2xl border border-border p-4" open={files.length > 0 || undefined}>
           <summary className="min-h-11 text-sm font-semibold">Scontrini e allegati <span className="font-normal text-muted">(facoltativi)</span></summary>
           <AttachmentUploader mode="deferred" files={files} onFilesChange={setFiles} disabled={pending} />

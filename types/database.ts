@@ -280,6 +280,7 @@ export type Database = {
         Row: {
           amount: number
           category: Database["public"]["Enums"]["expense_category"]
+          count_early: boolean
           created_at: string
           created_by: string
           custom_other_share: number | null
@@ -294,6 +295,7 @@ export type Database = {
         Insert: {
           amount: number
           category: Database["public"]["Enums"]["expense_category"]
+          count_early?: boolean
           created_at?: string
           created_by: string
           custom_other_share?: number | null
@@ -308,6 +310,7 @@ export type Database = {
         Update: {
           amount?: number
           category?: Database["public"]["Enums"]["expense_category"]
+          count_early?: boolean
           created_at?: string
           created_by?: string
           custom_other_share?: number | null
@@ -864,6 +867,7 @@ export type Database = {
           expense_amount: number | null
           expense_date: string | null
           expense_id: string | null
+          in_balance: boolean | null
           paid_by: string | null
           settlement_id: string | null
           user_id: string | null

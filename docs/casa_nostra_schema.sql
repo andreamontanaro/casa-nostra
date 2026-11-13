@@ -118,6 +118,10 @@ CREATE TABLE public.expenses (
   ),
   paid_by        uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   expense_date   date NOT NULL DEFAULT current_date,
+  -- Solo per le spese future: true = conta subito nel saldo, false = entra
+  -- nel saldo il giorno di expense_date (vedi v_expense_shares.in_balance).
+  -- Dal 13 novembre 2026 (docs/migrations/2026-11-13_spese_future_nel_saldo.sql).
+  count_early    boolean NOT NULL DEFAULT false,
   settlement_id  uuid REFERENCES public.settlements(id) ON DELETE RESTRICT,
   created_by     uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   created_at     timestamptz NOT NULL DEFAULT now(),
@@ -205,15 +209,20 @@ SELECT
     WHEN e.split_rule = 'custom' AND p.id  = e.paid_by        THEN e.amount - e.custom_other_share
     WHEN e.split_rule = 'full_other' AND p.id <> e.paid_by    THEN e.amount
     WHEN e.split_rule = 'full_other' AND p.id  = e.paid_by    THEN 0
-  END::numeric(10,2) AS user_share
+  END::numeric(10,2) AS user_share,
+  -- "Nel saldo": aperta e non futura in attesa della sua data (giorno della
+  -- casa, Europe/Rome). Unica definizione, la usano saldo, conguaglio e app.
+  (e.settlement_id IS NULL
+    AND (e.count_early OR e.expense_date <= (now() AT TIME ZONE 'Europe/Rome')::date)) AS in_balance
 FROM public.expenses e
 CROSS JOIN public.profiles p;
 
 COMMENT ON VIEW public.v_expense_shares IS
-  'Quota dovuta da ciascun utente per ciascuna spesa, in base alla regola di divisione.';
+  'Quota dovuta da ciascun utente per ciascuna spesa, in base alla regola di divisione. in_balance: la spesa pesa sul saldo corrente (aperta, e non futura in attesa della sua data).';
 
 
--- Saldo per utente, calcolato solo sulle spese aperte.
+-- Saldo per utente, calcolato solo sulle spese nel saldo (in_balance): aperte,
+-- e non future in attesa della loro data.
 -- net_position > 0  => l''utente ha anticipato piu' di quanto dovuto; l''altro gli deve soldi.
 -- net_position < 0  => l''utente deve soldi all''altro.
 CREATE OR REPLACE VIEW public.v_user_open_balance AS
@@ -223,7 +232,7 @@ WITH shares AS (
     SUM(CASE WHEN s.paid_by = s.user_id THEN s.expense_amount ELSE 0 END) AS total_anticipated,
     SUM(s.user_share) AS total_owed
   FROM public.v_expense_shares s
-  WHERE s.settlement_id IS NULL
+  WHERE s.in_balance
   GROUP BY s.user_id
 )
 SELECT
@@ -237,7 +246,7 @@ FROM public.profiles p
 LEFT JOIN shares s ON s.user_id = p.id;
 
 COMMENT ON VIEW public.v_user_open_balance IS
-  'Saldo corrente per utente sulle spese non ancora saldate. net_position e'' la differenza tra anticipato e dovuto.';
+  'Saldo corrente per utente sulle spese nel saldo (v_expense_shares.in_balance): aperte, e non future in attesa della loro data. net_position e'' la differenza tra anticipato e dovuto.';
 
 
 -- ============================================================
@@ -322,7 +331,8 @@ CREATE POLICY "ea_delete" ON storage.objects FOR DELETE TO authenticated
 -- ============================================================
 
 -- Calcola il saldo netto corrente, crea una riga in settlements
--- e marca come saldate le spese aperte, in un'unica transazione.
+-- e marca come saldate le spese nel saldo, in un'unica transazione. Le spese
+-- future in attesa della loro data (count_early = false) restano aperte.
 --   p_notes        : nota opzionale del conguaglio.
 --   p_expense_ids  : se NULL, conguaglia tutte le spese aperte (comportamento
 --                    storico). Se array, conguaglia solo quel subset.
@@ -346,6 +356,9 @@ DECLARE
   v_to             uuid;
   v_settlement_id  uuid;
   v_open_count     int;
+  -- Stesso giorno di v_expense_shares.in_balance: now() e' l'inizio della
+  -- transazione, quindi saldo letto e spese chiuse non possono divergere.
+  v_today          date := (now() AT TIME ZONE 'Europe/Rome')::date;
 BEGIN
   IF NOT public.is_authorized_user() THEN
     RAISE EXCEPTION 'Utente non autorizzato';
@@ -368,10 +381,11 @@ BEGIN
     SELECT count(*) INTO v_open_count
     FROM public.expenses
     WHERE id = ANY(p_expense_ids)
-      AND settlement_id IS NULL;
+      AND settlement_id IS NULL
+      AND (count_early OR expense_date <= v_today);
 
     IF v_open_count <> array_length(p_expense_ids, 1) THEN
-      RAISE EXCEPTION 'Alcune spese selezionate non sono piu'' aperte';
+      RAISE EXCEPTION 'Alcune spese selezionate non sono piu'' nel saldo';
     END IF;
 
     SELECT COALESCE(SUM(CASE WHEN s.paid_by = v_user_id THEN s.expense_amount ELSE 0 END), 0)
@@ -410,9 +424,11 @@ BEGIN
     WHERE id = ANY(p_expense_ids)
       AND settlement_id IS NULL;
   ELSE
+    -- Le future in attesa della loro data restano aperte.
     UPDATE public.expenses
     SET settlement_id = v_settlement_id
-    WHERE settlement_id IS NULL;
+    WHERE settlement_id IS NULL
+      AND (count_early OR expense_date <= v_today);
   END IF;
 
   RETURN v_settlement_id;

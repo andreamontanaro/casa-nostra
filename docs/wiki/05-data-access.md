@@ -84,7 +84,7 @@ Calcola la quota spettante a ciascun utente per ogni singola spesa inserita, app
 * **Regola A carico dell'altra persona (`full_other`)**: L'utente che non ha pagato riceve in addebito l'intero importo; l'utente che ha pagato riceve 0. Nel saldo, chi ha pagato risulta in credito dell'intero importo.
 
 ### 2. Vista saldi correnti (`v_user_open_balance`)
-Calcola la posizione netta di ciascun utente sommando i dati della vista quote limitatamente alle spese aperte (`settlement_id IS NULL`) → `docs/casa_nostra_schema.sql#L193-L211`:
+Calcola la posizione netta di ciascun utente sommando i dati della vista quote limitatamente alle spese **nel saldo** (`in_balance`: `settlement_id IS NULL` e, se la spesa è futura, `count_early`; dal 13 novembre 2026) → `docs/casa_nostra_schema.sql`, sezione 6. La colonna `in_balance` di `v_expense_shares` è l'unica definizione: la usano questa vista, `register_settlement`, `getOpenExpensesWithShares` e `getOpenShares` (che quindi non restituiscono le spese future in attesa). Le colonne:
 * **Anticipato (`total_anticipated`)**: Somma degli importi delle spese pagate dall'utente.
 * **Dovuto (`total_owed`)**: Somma delle quote di spesa a carico dell'utente (calcolate da `v_expense_shares`).
 * **Posizione Netta (`net_position`)**: Differenza tra anticipato e dovuto ($total\_anticipated - total\_owed$).
@@ -161,8 +161,8 @@ CREATE OR REPLACE FUNCTION public.register_settlement(
 ### Logica di Esecuzione
 1. **Controllo Autenticazione**: Verifica che il chiamante (`auth.uid()`) sia uno dei due profili registrati.
 2. **Selezione Spese**:
-   * Se viene passato un array di `p_expense_ids`, la funzione valida che tutte le spese siano aperte e calcola la posizione netta del chiamante limitatamente a quel subset.
-   * Se l'array è nullo, calcola il saldo totale aperto prelevando `net_position` da `v_user_open_balance` per tutte le spese.
+   * Se viene passato un array di `p_expense_ids`, la funzione valida che tutte le spese siano nel saldo (aperte, e non future in attesa della loro data) e calcola la posizione netta del chiamante limitatamente a quel subset.
+   * Se l'array è nullo, calcola il saldo totale prelevando `net_position` da `v_user_open_balance` e chiude solo le spese nel saldo: una spesa futura in attesa resta aperta e arriva nel conguaglio successivo alla sua data. Il giorno è `(now() AT TIME ZONE 'Europe/Rome')::date`, lo stesso della vista nella stessa transazione.
 3. **Controllo Saldo**: Se la posizione netta calcolata è nulla o pari a 0, solleva un'eccezione abortendo la transazione.
 4. **Identificazione Direzione Bonifico**:
    * Se la posizione netta del chiamante è positiva (in credito), imposta come destinatario (`to_user_id`) il chiamante e come mittente (`from_user_id`) l'altro partner.

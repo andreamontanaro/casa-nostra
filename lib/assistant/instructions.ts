@@ -18,6 +18,7 @@ import {
   getProfiles,
   type QueryClient,
 } from '@/lib/queries'
+import { waitsForDate } from '@/lib/upcoming-expenses'
 
 /** Da dove arriva la conversazione: cambia il tono e il formato della risposta. */
 export type AssistantChannel = 'app' | 'telegram'
@@ -70,13 +71,16 @@ export async function buildSystemInstruction(
   const balanceSummary =
     summary.creditor && summary.debtor ? summary.text : 'Al momento i conti sono in pari.'
 
+  const today = todayISO()
   const expenseLines = expenses.length
     ? expenses
         .map((e) => {
           const cat = CATEGORY_LABELS[e.category] ?? e.category
           const split = splitLabel(e.split_rule, profiles.find((p) => p.id !== e.paid_by)?.display_name)
           const paidBy = e.paid_by_profile?.display_name ?? '?'
-          const stato = e.settlement_id ? 'saldata' : 'aperta'
+          const stato = e.settlement_id
+            ? 'saldata'
+            : waitsForDate(e, today) ? `aperta, futura: entra nel saldo il ${e.expense_date}` : 'aperta'
           const att = attachmentExpenseIds.has(e.id) ? ' 📎scontrino' : ''
           return `- [${e.id}] ${e.expense_date} | "${e.description}" | ${formatEur(
             e.amount,
@@ -122,7 +126,7 @@ export async function buildSystemInstruction(
     'PERSONE:',
     profileLines,
     '',
-    'SALDO CORRENTE (solo spese aperte, non saldate):',
+    'SALDO CORRENTE (solo spese aperte, non saldate; le spese future "in attesa" entrano nel saldo il giorno della loro data):',
     balanceSummary,
     '',
     `DATA DI OGGI: ${todayISO()} (${formatDate(todayISO())}). Usala per interpretare "ieri", "l\'altro ieri", "questa settimana", ecc.`,

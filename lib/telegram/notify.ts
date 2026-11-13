@@ -52,6 +52,11 @@ export interface ExpenseNotification {
   /** Chi non ha pagato: lo nomina una spesa «a carico di». */
   chargedToName?: string
   expenseDate: string
+  /**
+   * Spesa futura che entra nel saldo solo il giorno della sua data: il saldo
+   * del messaggio non la conta ancora, e il messaggio lo dice.
+   */
+  waitsForDate?: boolean
   /** Righe di v_user_open_balance lette dopo la modifica. */
   balance: BalanceRow[]
 }
@@ -86,6 +91,7 @@ function expenseMessage(
     `<i>${escapeHtml(category)} · ${escapeHtml(split)} · pagata da ${escapeHtml(
       data.payerName,
     )} · ${formatDate(data.expenseDate)}</i>`,
+    ...(data.waitsForDate ? [`⏳ Entra nel saldo il ${formatDate(data.expenseDate)}.`] : []),
     '',
     balanceLine(data.balance),
   ]

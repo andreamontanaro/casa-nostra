@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parseEuroInput } from '@/lib/expense-input'
+import { todayISO } from '@/lib/fmt'
+import { waitsForDate } from '@/lib/upcoming-expenses'
 import type { Database } from '@/types/database'
 import { attachReceipt } from '@/lib/shopping/receipt-expense'
 import { RECEIPTS_BUCKET } from '@/lib/shopping/receipts'
@@ -43,6 +45,8 @@ export async function createExpense(
   const paidBy = formData.get('paid_by') as string
   const expenseDate = formData.get('expense_date') as string
   const rawCustomOtherShare = formData.get('custom_other_share') as string
+  // Conta solo per le spese future; il campo lo manda sempre il form.
+  const countEarly = formData.get('count_early') === '1'
 
   const fieldErrors: Record<string, string> = {}
 
@@ -98,6 +102,7 @@ export async function createExpense(
       split_rule: splitRule,
       paid_by: paidBy,
       expense_date: expenseDate,
+      count_early: countEarly,
       created_by: user.id,
       custom_other_share: customOtherShare,
     })
@@ -120,6 +125,7 @@ export async function createExpense(
     splitRule,
     paidBy,
     expenseDate,
+    countEarly,
   })
 
   let warning: string | undefined
@@ -161,6 +167,8 @@ export async function updateExpense(
   const paidBy = formData.get('paid_by') as string
   const expenseDate = formData.get('expense_date') as string
   const rawCustomOtherShare = formData.get('custom_other_share') as string
+  // Conta solo per le spese future; il campo lo manda sempre il form.
+  const countEarly = formData.get('count_early') === '1'
 
   const fieldErrors: Record<string, string> = {}
 
@@ -191,6 +199,7 @@ export async function updateExpense(
       split_rule: splitRule,
       paid_by: paidBy,
       expense_date: expenseDate,
+      count_early: countEarly,
       custom_other_share: customOtherShare,
     })
     .eq('id', id)
@@ -210,6 +219,7 @@ export async function updateExpense(
     splitRule,
     paidBy,
     expenseDate,
+    countEarly,
   })
 
   // Si resta sul dettaglio: revalidatePath qui sopra porta già la pagina
@@ -234,7 +244,7 @@ export async function deleteExpense(id: string, returnTo?: string) {
   // I dati della spesa servono per la notifica: vanno letti finché esiste.
   const { data: expense } = await supabase
     .from('expenses')
-    .select('amount, description, category, split_rule, paid_by, expense_date')
+    .select('amount, description, category, split_rule, paid_by, expense_date, count_early')
     .eq('id', id)
     .single()
 
@@ -266,10 +276,56 @@ export async function deleteExpense(id: string, returnTo?: string) {
       splitRule: expense.split_rule,
       paidBy: expense.paid_by,
       expenseDate: expense.expense_date,
+      countEarly: expense.count_early,
     })
   }
 
   redirect(deleteRedirect(returnTo))
+}
+
+/**
+ * La spunta «Conta subito nel saldo» di una spesa futura, dalla sezione
+ * «Spese future» di home e storico. Solo su una spesa aperta: una saldata è
+ * chiusa e resta com'è. Sposta il saldo, quindi notifica come ogni modifica.
+ */
+export async function setExpenseCountEarly(
+  id: string,
+  countEarly: boolean,
+): Promise<{ ok: true } | { error: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Non autenticato.' }
+
+  const { data: expense, error } = await supabase
+    .from('expenses')
+    .update({ count_early: countEarly })
+    .eq('id', id)
+    .is('settlement_id', null)
+    .select('amount, description, category, split_rule, paid_by, expense_date, count_early')
+    .maybeSingle()
+
+  if (error) return { error: 'Non riesco a salvare la scelta. Riprova.' }
+  if (!expense) return { error: 'Questa spesa è già saldata o non esiste più.' }
+
+  revalidatePath('/')
+  revalidatePath('/spese')
+  revalidatePath(`/spese/${id}`)
+  revalidatePath('/conguaglio')
+  revalidatePath('/saldo')
+
+  await notifyExpenseChange(supabase, 'updated', {
+    actorId: user.id,
+    expenseId: id,
+    amount: expense.amount,
+    description: expense.description,
+    category: expense.category,
+    splitRule: expense.split_rule,
+    paidBy: expense.paid_by,
+    expenseDate: expense.expense_date,
+    countEarly: expense.count_early,
+  })
+
+  return { ok: true }
 }
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
@@ -283,6 +339,7 @@ interface ExpenseSnapshot {
   splitRule: string
   paidBy: string
   expenseDate: string
+  countEarly: boolean
 }
 
 /**
@@ -318,6 +375,9 @@ async function notifyExpenseChange(
       payerName: nameOf(data.paidBy),
       chargedToName: profiles.find((p) => p.id !== data.paidBy)?.display_name,
       expenseDate: data.expenseDate,
+      // Una spesa eliminata non aspetta più niente.
+      waitsForDate: kind !== 'deleted'
+        && waitsForDate({ expense_date: data.expenseDate, count_early: data.countEarly, settlement_id: null }, todayISO()),
       balance: balanceRes.data ?? [],
     }
 

@@ -73,6 +73,7 @@ export function EditExpenseForm({
     expense.custom_other_share != null ? amountForInput(expense.custom_other_share) : '',
   )
   const [expenseDate, setExpenseDate] = useState(expense.expense_date)
+  const [countEarly, setCountEarly] = useState(expense.count_early)
 
   const isSettled = expense.settlement_id !== null
 
@@ -126,6 +127,8 @@ export function EditExpenseForm({
           onPaidByChange={setPaidBy}
           expenseDate={expenseDate}
           onExpenseDateChange={setExpenseDate}
+          countEarly={countEarly}
+          onCountEarlyChange={setCountEarly}
           attachmentsSlot={
             !isSettled ? (
               <div className="flex flex-col gap-2">

@@ -9,8 +9,10 @@ import { Input } from '@/components/ui/Input'
 import { Chip } from '@/components/ui/Chip'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { parseEuroInput, previewExpenseShares } from '@/lib/expense-input'
-import { CATEGORY_LABELS, formatEur, todayISO } from '@/lib/fmt'
+import { CATEGORY_LABELS, formatDate, formatEur, todayISO } from '@/lib/fmt'
+import { isUpcoming } from '@/lib/upcoming-expenses'
 import { Tables, Constants } from '@/types/database'
 import { cn } from '@/lib/utils'
 
@@ -64,6 +66,9 @@ export interface ExpenseFormFieldsProps {
   onPaidByChange: (id: string) => void
   expenseDate: string
   onExpenseDateChange: (v: string) => void
+  /** Solo per le spese future: conta subito nel saldo invece che dalla data. */
+  countEarly: boolean
+  onCountEarlyChange: (v: boolean) => void
 }
 
 export function ExpenseFormFields({
@@ -90,6 +95,8 @@ export function ExpenseFormFields({
   onPaidByChange,
   expenseDate,
   onExpenseDateChange,
+  countEarly,
+  onCountEarlyChange,
 }: ExpenseFormFieldsProps) {
   const otherProfile = profiles.find((p) => p.id !== paidBy)
   // Segue «Pagato da»: se paga l'altra persona, la spesa è a carico mio.
@@ -285,6 +292,25 @@ export function ExpenseFormFields({
 
       {/* Data */}
       <DateField value={expenseDate} onChange={onExpenseDateChange} disabled={disabled} />
+
+      {/* Spesa futura: nel saldo dalla sua data, o subito con la spunta */}
+      {isUpcoming(expenseDate, todayISO()) && (
+        <label className="-mt-2 flex cursor-pointer items-center gap-2 rounded-2xl bg-surface-raised py-1 pr-4 pl-1 text-sm">
+          <Checkbox
+            checked={countEarly}
+            disabled={disabled}
+            aria-describedby="count-early-hint"
+            onChange={(event) => onCountEarlyChange(event.target.checked)}
+          />
+          <span className="min-w-0 py-2">
+            <span className="font-semibold text-foreground">Conta subito nel saldo</span>
+            <span id="count-early-hint" className="block text-xs text-muted">
+              {countEarly ? 'Pesa da subito su chi deve a chi.' : `È una spesa futura: senza spunta entra nel saldo il ${formatDate(expenseDate)}.`}
+            </span>
+          </span>
+        </label>
+      )}
+      <input type="hidden" name="count_early" value={countEarly ? '1' : '0'} />
 
       {/* Allegati (slot) */}
       {attachmentsSlot}

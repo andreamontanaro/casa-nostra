@@ -35,3 +35,15 @@ test('nello stesso giorno futuro viene prima quella inserita prima, e l’elenco
   assert.deepEqual(past, [])
   assert.deepEqual(expenses.map((e) => e.id), ['dopo', 'prima'])
 })
+
+test('una spesa futura aspetta la sua data, a meno che non conti subito o sia già saldata', async () => {
+  const { waitsForDate } = await loadTs('../lib/upcoming-expenses.ts')
+  const today = '2026-11-13'
+  const future = { expense_date: '2026-11-20', count_early: false, settlement_id: null }
+  assert.equal(waitsForDate(future, today), true)
+  assert.equal(waitsForDate({ ...future, count_early: true }, today), false)
+  assert.equal(waitsForDate({ ...future, settlement_id: 'c1' }, today), false)
+  // Oggi è già nel saldo, con o senza spunta.
+  assert.equal(waitsForDate({ ...future, expense_date: today }, today), false)
+  assert.equal(waitsForDate({ ...future, expense_date: '2026-11-12' }, today), false)
+})

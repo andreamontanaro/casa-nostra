@@ -174,6 +174,12 @@ export async function getProfiles(db?: QueryClient) {
 export type OpenExpensesWithShares = Awaited<ReturnType<typeof getOpenExpensesWithShares>>
 
 /**
+ * Le spese nel saldo (`v_expense_shares.in_balance`: aperte, e non future in
+ * attesa della loro data) con le quote, le stesse che somma
+ * `v_user_open_balance`. Quali sono lo decidono le quote: le spese aperte si
+ * tengono solo se hanno la loro, così il giorno lo sceglie il database e non
+ * l'orologio del server.
+ *
  * Non dipende dall'utente, così può partire insieme a `getCurrentUser()`
  * invece di aspettarlo: le quote si filtrano poi con `withContribution`.
  */
@@ -185,21 +191,26 @@ export async function getOpenExpensesWithShares() {
       .is('settlement_id', null)
       .order('expense_date', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('v_expense_shares').select('expense_id, user_id, user_share')
-      .is('settlement_id', null),
+      .eq('in_balance', true),
   ])
   if (expensesRes.error) throw expensesRes.error
   if (sharesRes.error) throw sharesRes.error
-  return { expenses: expensesRes.data ?? [], shares: sharesRes.data ?? [] }
+  const shares = sharesRes.data ?? []
+  const inBalance = new Set(shares.map((s) => s.expense_id))
+  return { expenses: (expensesRes.data ?? []).filter((e) => inBalance.has(e.id)), shares }
 }
 
 type ExpenseShare = OpenExpensesWithShares['shares'][number]
 
-/** Quote delle sole spese aperte, per chi ha già le spese da un'altra lettura. */
+/**
+ * Quote delle sole spese nel saldo, per chi ha già le spese da un'altra
+ * lettura: una futura in attesa della sua data non ha contributo.
+ */
 export async function getOpenShares(): Promise<ExpenseShare[]> {
   const supabase = await createClient()
   const { data, error } = await supabase.from('v_expense_shares')
     .select('expense_id, user_id, user_share')
-    .is('settlement_id', null)
+    .eq('in_balance', true)
   if (error) throw error
   return data ?? []
 }

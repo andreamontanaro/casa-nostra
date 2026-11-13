@@ -9,6 +9,7 @@ import { BalanceCard } from '@/components/BalanceCard'
 import { BalanceStrip } from '@/components/BalanceStrip'
 import { HeaderActions } from '@/components/HeaderActions'
 import { ExpenseRow } from '@/components/ExpenseRow'
+import { UpcomingExpenseRow } from '@/components/UpcomingExpenseRow'
 import { NuovaSpesaFab } from '@/components/NuovaSpesaFab'
 import { UpcomingSubscriptions } from '@/components/UpcomingSubscriptions'
 import type { SubscriptionView } from '@/lib/subscriptions/service'
@@ -88,7 +89,7 @@ export function HomeShell({
             </h2>
             <span className="text-sm font-semibold tabular-nums text-muted">{formatEur(upcomingTotal)}</span>
           </div>
-          <ExpenseCard expenses={upcomingExpenses} step={2.5} contributions={contributions} profiles={profiles} />
+          <ExpenseCard expenses={upcomingExpenses} step={2.5} contributions={contributions} profiles={profiles} upcomingToday={today} />
         </section>
       )}
 
@@ -151,13 +152,15 @@ export function HomeShell({
 /**
  * Le righe di una sezione della home, che entrano una dopo l'altra da `step`.
  * Pannello pulito, su richiesta: superficie senza bordo, ombra né righe di
- * divisione tra le spese.
+ * divisione tra le spese. Con `upcomingToday` sono spese future: ognuna porta
+ * la spunta «Conta subito nel saldo».
  */
-function ExpenseCard({ expenses, step, contributions, profiles }: {
+function ExpenseCard({ expenses, step, contributions, profiles, upcomingToday }: {
   expenses: Expense[]
   step: number
   contributions: Map<string, number>
   profiles: Profile[]
+  upcomingToday?: string
 }) {
   return (
     <Card className="overflow-hidden p-0 reveal-up" style={revealDelay(step)}>
@@ -172,13 +175,23 @@ function ExpenseCard({ expenses, step, contributions, profiles }: {
             className="relative reveal-up"
             style={revealDelay(step + Math.min(index, 4) * 0.5)}
           >
-            <ExpenseRow
-              expense={expense}
-              dateLabel={formatDateShort(expense.expense_date)}
-              returnHref="/"
-              contribution={contributions.get(expense.id)}
-              profiles={profiles}
-            />
+            {upcomingToday ? (
+              <UpcomingExpenseRow
+                expense={expense}
+                today={upcomingToday}
+                returnHref="/"
+                contribution={contributions.get(expense.id)}
+                profiles={profiles}
+              />
+            ) : (
+              <ExpenseRow
+                expense={expense}
+                dateLabel={formatDateShort(expense.expense_date)}
+                returnHref="/"
+                contribution={contributions.get(expense.id)}
+                profiles={profiles}
+              />
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

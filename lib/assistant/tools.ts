@@ -48,7 +48,8 @@ export const createExpenseTool = {
     'split_rule (facoltativo) tra: fifty_fifty, sixty_forty, custom, full_other; se non lo specifichi viene scelto in automatico ' +
     'in base alla categoria. full_other = l\'intero importo è a carico della persona che NON ha pagato ' +
     '(una spesa personale dell\'altra persona, anticipata da chi ha pagato). expense_date facoltativo in formato YYYY-MM-DD (default: oggi); ' +
-    'sono ammesse date future, servono per le bollette con addebito posticipato. ' +
+    'sono ammesse date future, servono per le bollette con addebito posticipato: una spesa futura entra nel saldo ' +
+    'solo il giorno della sua data, a meno che l\'utente chieda di contarla subito (count_early = true). ' +
     'paid_by deve essere l\'UUID esatto di una delle persone elencate in PERSONE.',
   parameters: {
     type: Type.OBJECT,
@@ -84,6 +85,11 @@ export const createExpenseTool = {
       expense_date: {
         type: Type.STRING,
         description: 'Facoltativo: data in formato YYYY-MM-DD. Default: oggi.',
+      },
+      count_early: {
+        type: Type.BOOLEAN,
+        description:
+          'Facoltativo, solo per date future: true se l\'utente vuole che la spesa conti subito nel saldo. Default: false, entra nel saldo il giorno della data.',
       },
       custom_other_share: {
         type: Type.NUMBER,

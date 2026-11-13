@@ -4,11 +4,12 @@ import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Search, X, ChevronLeft, ChevronRight, SlidersHorizontal, CalendarClock } from 'lucide-react'
 import { ExpenseRow } from '@/components/ExpenseRow'
+import { UpcomingExpenseRow } from '@/components/UpcomingExpenseRow'
 import { SettlementRow } from '@/components/SettlementRow'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { formatDate, formatDateShort, formatEur, CATEGORY_LABELS, romeDateKey, todayISO } from '@/lib/fmt'
+import { formatDate, formatEur, CATEGORY_LABELS, romeDateKey, todayISO } from '@/lib/fmt'
 import { splitUpcoming } from '@/lib/upcoming-expenses'
 import { Constants } from '@/types/database'
 import type { Tables } from '@/types/database'
@@ -157,7 +158,7 @@ export function SpeseFiltri({ expenses, settlements, contributions, profiles, on
           <span className="tabular-nums">{formatEur(upcoming.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100)}</span>
         </div>
         <Card className="overflow-hidden">{upcoming.map((e) =>
-          <ExpenseRow key={e.id} expense={e} dateLabel={formatDateShort(e.expense_date)} returnHref={returnHref} contribution={contributions[e.id]} profiles={profiles} />)}</Card>
+          <UpcomingExpenseRow key={e.id} expense={e} today={today} returnHref={returnHref} contribution={contributions[e.id]} profiles={profiles} />)}</Card>
       </section>}
       {Array.from(groups, ([date, items]) => {
         const dayExpenses = items.flatMap((item) => item.kind === 'expense' ? [item.expense] : [])

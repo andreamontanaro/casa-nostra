@@ -20,9 +20,14 @@ interface ExpenseRowProps {
   contribution?: number
   /** I due profili: servono a nominare chi porta una spesa «a carico di». */
   profiles?: { id: string; display_name: string }[]
+  /**
+   * Spesa futura che entra nel saldo solo il giorno della sua data
+   * (`waitsForDate`): non ha ancora un effetto da mostrare.
+   */
+  waiting?: boolean
 }
 
-export function ExpenseRow({ expense, dateLabel, returnHref, contribution, profiles }: ExpenseRowProps) {
+export function ExpenseRow({ expense, dateLabel, returnHref, contribution, profiles, waiting = false }: ExpenseRowProps) {
   const isSettled = expense.settlement_id !== null
   const chargedTo = profiles?.find((p) => p.id !== expense.paid_by)?.display_name
 
@@ -40,6 +45,8 @@ export function ExpenseRow({ expense, dateLabel, returnHref, contribution, profi
           {dateLabel && <span className="text-xs text-muted">{dateLabel}</span>}
           {isSettled ? (
             <Badge variant="muted">Saldata</Badge>
+          ) : waiting ? (
+            <Badge variant="outline">In attesa</Badge>
           ) : contribution != null ? (
             <ContributionBadge value={contribution} />
           ) : (

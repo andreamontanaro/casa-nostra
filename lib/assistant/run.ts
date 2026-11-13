@@ -27,6 +27,7 @@ import {
 import { Constants } from '@/types/database'
 import type { Database } from '@/types/database'
 import { buildSystemInstruction, type AssistantChannel } from './instructions'
+import { waitsForDate } from '@/lib/upcoming-expenses'
 import {
   addShoppingItemsTool,
   checkExpenseReceiptTool,
@@ -399,6 +400,10 @@ async function createExpenseFromTool(
   // Data: accetta solo YYYY-MM-DD, altrimenti oggi.
   const rawDate = String(a.expense_date ?? '').trim()
   const expenseDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayISO()
+  // Una spesa futura entra nel saldo il giorno della sua data, se non si
+  // chiede esplicitamente di contarla subito.
+  const countEarly = a.count_early === true
+  const waits = waitsForDate({ expense_date: expenseDate, count_early: countEarly, settlement_id: null }, todayISO())
 
   const supabase = db ?? (await createClient())
   const roundedAmount = Math.round(amount * 100) / 100
@@ -411,6 +416,7 @@ async function createExpenseFromTool(
       split_rule: splitRule,
       paid_by: payer.id,
       expense_date: expenseDate,
+      count_early: countEarly,
       created_by: currentUserId,
       custom_other_share: customOtherShare,
     })
@@ -443,6 +449,7 @@ async function createExpenseFromTool(
     payerName: payer.display_name,
     chargedToName: chargedTo?.display_name,
     expenseDate,
+    waitsForDate: waits,
     balance: await getOpenBalance(db).catch(() => []),
   })
   if (channel === 'telegram') {
@@ -455,7 +462,8 @@ async function createExpenseFromTool(
   const catLabel = CATEGORY_LABELS[category] ?? category
   const summary =
     `Spesa creata: ${formatEur(amount)} — "${description}" (${catLabel}), ` +
-    `divisione ${splitLabel(splitRule, chargedTo?.display_name)}, pagata da ${payer.display_name}, data ${expenseDate}.`
+    `divisione ${splitLabel(splitRule, chargedTo?.display_name)}, pagata da ${payer.display_name}, data ${expenseDate}` +
+    (waits ? `; è futura: entra nel saldo il ${expenseDate}.` : '.')
 
   return { ok: true, expenseId: inserted.id, summary }
 }
