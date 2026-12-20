@@ -42,12 +42,12 @@ export function AccentPicker() {
     } catch {}
   }
   return (
-    <div role="group" aria-label="Colore dell’app" className="grid grid-cols-5 gap-1 rounded-2xl bg-surface-raised p-1">
+    <div role="group" aria-label="Colore dell’app" className="grid grid-cols-5 gap-1 rounded-[1.6rem] glass-track p-1">
       {ACCENTS.map(({ id, label, light, dark }) => (
         <button key={id} type="button" aria-pressed={accent === id} aria-label={label} title={label} onClick={() => change(id)}
-          className={cn('flex min-h-12 min-w-0 items-center justify-center rounded-xl transition-colors',
-            accent === id ? 'bg-surface shadow-soft' : 'hover:bg-surface/60')}>
-          <span className="accent-swatch flex size-7 items-center justify-center rounded-full"
+          className={cn('flex min-h-12 min-w-0 items-center justify-center rounded-full transition-colors',
+            accent === id ? 'glass-control' : 'hover:bg-surface/60')}>
+          <span className="accent-swatch glass-icon flex size-7 items-center justify-center rounded-full"
             style={{ '--swatch': light, '--swatch-dk': dark } as React.CSSProperties}>
             {accent === id && <Check className="size-4 text-background" strokeWidth={3} aria-hidden />}
           </span>

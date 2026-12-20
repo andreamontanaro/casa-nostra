@@ -24,8 +24,8 @@ export function ExpenseDraftNotice({ userId, onRestore }: { userId: string; onRe
   return <div className="mb-5 rounded-2xl bg-accent-muted p-4 text-sm text-accent-soft">
     <p className="font-semibold">Hai una spesa lasciata a metà.</p>
     <p className="mt-1 text-xs">Puoi riprendere i campi salvati. Gli allegati vanno riselezionati.</p>
-    <div className="mt-2 flex gap-2"><Button variant="ghost" size="sm" onClick={() => {
+    <div className="mt-2 flex gap-2"><Button type="button" variant="ghost" size="sm" onClick={() => {
       try { onRestore(JSON.parse(raw)) } catch { clearDraft(userId) }
-    }}>Riprendi bozza</Button><Button variant="ghost" size="sm" onClick={() => clearDraft(userId)}>Scarta</Button></div>
+    }}>Riprendi bozza</Button><Button type="button" variant="ghost" size="sm" onClick={() => clearDraft(userId)}>Scarta</Button></div>
   </div>
 }

@@ -1,3 +1,4 @@
+import { InstallControl } from '@/components/AppInstall'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader } from '@/components/ui/Card'
@@ -50,6 +51,7 @@ export default async function ImpostazioniPage() {
         <div className="flex flex-col gap-2">
           <ThemeToggle />
           <AccentPicker />
+          <InstallControl />
         </div>
       </Section>
 

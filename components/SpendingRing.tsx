@@ -42,8 +42,8 @@ export function SpendingRing({ categories: allCategories, children, label = 'Spe
 
   return (
     <div className="min-w-0">
-      <div ref={frameRef} className={cn("relative mx-auto aspect-square w-full", compact ? "max-w-[11.5rem]" : "max-w-[17rem]")}>
-        <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-labelledby={id}>
+      <div ref={frameRef} className={cn("relative mx-auto aspect-square w-full", compact ? "max-w-[13rem]" : "max-w-[17rem]")}>
+        <svg viewBox="0 0 200 200" className="glass-ring size-full -rotate-90" aria-labelledby={id}>
           <title id={id}>{`${label}: ${formatEur(total)}. La composizione delle spese è distinta dal saldo al centro. ${categories.map((c) => `${CATEGORY_LABELS[c.category]}: ${formatEur(c.total)}`).join('; ')}`}</title>
           <circle cx="100" cy="100" r="89" fill="none" stroke="var(--surface-sunken)" strokeWidth="11" />
           {segments.map((item) => {
@@ -66,6 +66,9 @@ export function SpendingRing({ categories: allCategories, children, label = 'Spe
               onClick={compact ? undefined : () => setSelected(selected === item.category ? null : item.category)}
               aria-hidden />
           })}
+          {/* Le due sottili luci seguono il bordo della lente, senza intercettare i tocchi. */}
+          <circle cx="100" cy="100" r="94" fill="none" stroke="var(--light)" strokeWidth="1.5" pointerEvents="none" />
+          <circle cx="100" cy="100" r="83" fill="none" stroke="var(--glass-border)" strokeWidth="1" pointerEvents="none" />
         </svg>
         <div className={cn("absolute flex min-w-0 flex-col items-center justify-center text-center", compact ? "inset-6" : "inset-9")}>
           {children}

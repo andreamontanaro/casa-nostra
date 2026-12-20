@@ -53,7 +53,7 @@ export default function NuovaSpesaLoading() {
             {Array.from({ length: 9 }).map((_, i) => (
               <div
                 key={i}
-                className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-surface px-1 py-2.5"
+                className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border glass-field px-1 py-2.5"
               >
                 <Skeleton className="size-8 rounded-xl" />
                 <Skeleton className="h-4 w-14 rounded-md" />

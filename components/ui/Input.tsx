@@ -32,9 +32,8 @@ export function Input({
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? inputId + '-error' : undefined}
         className={cn(
-          'h-12 w-full rounded-2xl border border-border bg-surface px-4 text-base text-foreground',
+          'h-12 w-full rounded-2xl border border-border glass-field px-4 text-base text-foreground',
           'placeholder:text-muted',
-          'shadow-soft',
           'transition-[border-color,box-shadow] duration-150',
           'focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent',
           'disabled:opacity-50 disabled:cursor-not-allowed',

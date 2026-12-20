@@ -229,7 +229,7 @@ export function AddChoreSheet({
             type="submit"
             aria-label={suggesting ? 'Suggerisci questa faccenda' : 'Riempi una tacca con questa faccenda'}
             disabled={!typed || blocked}
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform active:scale-95 disabled:opacity-50"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full glass-tint bg-accent text-accent-foreground transition-transform active:scale-95 disabled:opacity-50"
           >
             <Check className="size-5" aria-hidden />
           </button>

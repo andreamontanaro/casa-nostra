@@ -18,7 +18,7 @@ const OPTIONS: { id: BottleView; label: string; title: string }[] = [
 /** 2D | 3D accanto al titolo delle faccende. La scelta resta sul dispositivo (`lib/chores/bottle-view.ts`). */
 export function BottleViewToggle({ view, onChange, onPreload3D }: BottleViewToggleProps) {
   return (
-    <div role="group" aria-label="Vista delle bottiglie" className="inline-flex shrink-0 rounded-full border border-border-strong">
+    <div role="group" aria-label="Vista delle bottiglie" className="inline-flex shrink-0 rounded-full glass-track p-0.5">
       {OPTIONS.map((option) => (
         <button
           key={option.id}
@@ -32,7 +32,7 @@ export function BottleViewToggle({ view, onChange, onPreload3D }: BottleViewTogg
           className={cn(
             'flex h-11 min-w-12 items-center justify-center rounded-full px-3.5 text-sm font-semibold transition-colors',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            view === option.id ? 'bg-foreground text-background' : 'text-foreground hover:bg-surface-raised',
+            view === option.id ? 'glass-control text-accent' : 'text-foreground hover:bg-surface-raised',
           )}
         >
           {option.label}

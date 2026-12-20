@@ -24,7 +24,7 @@ export function ShoppingIcon({ category, size = 'md', className }: ShoppingIconP
     <span
       aria-hidden
       className={cn(
-        'flex shrink-0 items-center justify-center leading-none bg-surface-sunken',
+        'glass-icon flex shrink-0 items-center justify-center leading-none bg-surface-sunken',
         sizeClass[size],
         className,
       )}

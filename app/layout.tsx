@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/lib/toast'
 import { MotionProvider } from '@/components/MotionProvider'
+import { AppInstall } from '@/components/AppInstall'
 import { KeyboardInsets } from '@/components/KeyboardInsets'
 import { AppSplash, SPLASH_SCRIPT } from '@/components/AppSplash'
 import { ACCENTS, ACCENT_STORAGE_KEY, DEFAULT_ACCENT, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from '@/lib/theme'
@@ -31,6 +32,8 @@ const fraunces = localFont({
 export const metadata: Metadata = {
   title: 'Casa Nostra',
   description: 'Gestione spese condivise',
+  applicationName: 'Casa Nostra',
+  formatDetection: { telephone: false },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -54,6 +57,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  colorScheme: 'light dark',
   viewportFit: 'cover',
   // Android/Chrome: la tastiera accorcia il layout viewport, così le barre in
   // fondo e i campi restano sopra di essa senza calcoli. iOS lo ignora: lì ci
@@ -65,15 +69,25 @@ export const viewport: Viewport = {
   ],
 }
 
-// Tema e accento scelti si applicano prima del primo paint, niente lampo di
-// menta chiara. Gli accenti validi vengono da `lib/theme.ts`: un valore
-// sconosciuto in localStorage (accento rimosso) ricade sulla menta. Con un
-// accento diverso dalla menta si tinge anche la barra di sistema (come
-// `syncThemeColor`), di nuovo a DOMContentLoaded se i meta arrivano dopo.
-const ALT_ACCENTS = JSON.stringify(Object.fromEntries(
-  ACCENTS.filter((a) => a.id !== DEFAULT_ACCENT).map((a) => [a.id, [a.bgLight, a.bgDark]]),
+// Anche la barra di sistema segue il tema manuale, già prima del primo paint.
+const themeColors = JSON.stringify(Object.fromEntries(
+  ACCENTS.map((a) => [a.id, [a.bgLight, a.bgDark]]),
 ))
-const themeInitScript = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){d.setAttribute('data-theme',t);}var a=localStorage.getItem('${ACCENT_STORAGE_KEY}');var c=${ALT_ACCENTS};if(c.hasOwnProperty(a)){d.setAttribute('data-accent',a);var f=function(){var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++){m[i].content=c[a][m[i].media.indexOf('dark')>=0?1:0];}};f();document.addEventListener('DOMContentLoaded',f);}}catch(e){}})();`
+const themeInitScript = `(function(){try{
+  var d=document.documentElement,t=localStorage.getItem('theme'),a=localStorage.getItem('${ACCENT_STORAGE_KEY}');
+  var colors=${themeColors};
+  if(t==='dark'||t==='light') d.dataset.theme=t;
+  if(Object.prototype.hasOwnProperty.call(colors,a)&&a!=='${DEFAULT_ACCENT}') d.dataset.accent=a;
+  function sync(){
+    var pair=colors[d.dataset.accent||'${DEFAULT_ACCENT}'];
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(meta){
+      var dark=d.dataset.theme?d.dataset.theme==='dark':meta.media.indexOf('dark')>=0;
+      meta.content=pair[dark?1:0];
+    });
+  }
+  sync();
+  document.addEventListener('DOMContentLoaded',sync);
+}catch(e){}})();`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -85,11 +99,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-background text-foreground antialiased">
+      <body className="min-h-full text-foreground antialiased">
         <AppSplash />
         <NextTopLoader color="var(--accent)" showSpinner={false} height={2} />
         <KeyboardInsets />
-        <MotionProvider>{children}</MotionProvider>
+        <AppInstall><MotionProvider>{children}</MotionProvider></AppInstall>
         <Toaster />
       </body>
     </html>

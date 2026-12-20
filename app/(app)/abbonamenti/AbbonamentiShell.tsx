@@ -210,7 +210,7 @@ function NotifyHourCard({ notifyHour, telegramConfigured }: { notifyHour: number
           value={hour}
           disabled={pending}
           onChange={(e) => change(Number(e.target.value))}
-          className="h-11 shrink-0 rounded-2xl border border-border bg-surface px-3 text-base font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
+          className="h-11 shrink-0 rounded-2xl border border-border glass-field px-3 text-base font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
         >
           {Array.from({ length: 24 }, (_, h) => (
             <option key={h} value={h}>
@@ -374,11 +374,11 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
                     className={cn(
                       'flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5',
                       'transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-50',
-                      isActive ? 'border-accent bg-accent-muted' : 'border-border bg-surface hover:border-accent/40',
+                      isActive ? 'border-accent glass-lens' : 'border-border glass-field hover:border-accent/40',
                     )}
                   >
                     <CategoryIcon category={cat} size="sm" />
-                    <span className={cn('w-full break-words text-center text-xs font-medium', isActive ? 'text-accent-soft' : 'text-muted')}>
+                    <span className={cn('w-full break-words text-center text-[clamp(.6875rem,3.2vw,.75rem)] font-medium', isActive ? 'text-accent-soft' : 'text-muted')}>
                       {CATEGORY_LABELS[cat]}
                     </span>
                   </button>
@@ -446,7 +446,7 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
                     className={cn(
                       'flex min-w-0 flex-1 items-center justify-center break-words rounded-2xl border px-2 py-3 text-sm font-medium',
                       'transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97] disabled:opacity-50',
-                      isActive ? 'border-accent bg-accent-muted text-accent-soft' : 'border-border bg-surface text-muted hover:border-accent/40',
+                      isActive ? 'border-accent glass-lens text-accent-soft' : 'border-border glass-field text-muted hover:border-accent/40',
                     )}
                   >
                     {p.id === currentUserId ? 'Io' : p.display_name}
@@ -482,7 +482,7 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
               onChange={(e) => setNextDue(e.target.value)}
               aria-invalid={Boolean(fieldErrors.nextDue) || undefined}
               className={cn(
-                'h-12 w-full rounded-2xl border bg-surface px-4 text-base text-foreground',
+                'h-12 w-full rounded-2xl border glass-field px-4 text-base text-foreground',
                 'focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:opacity-50',
                 fieldErrors.nextDue ? 'border-destructive' : 'border-border',
               )}

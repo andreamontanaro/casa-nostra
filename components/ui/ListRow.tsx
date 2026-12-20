@@ -14,8 +14,8 @@ interface ListRowProps {
 }
 
 const base =
-  'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors'
-const interactive = 'hover:bg-surface-raised active:bg-border'
+  'flex w-full items-center gap-2.5 px-3 py-3.5 sm:gap-3 sm:px-4 text-left transition-colors'
+const interactive = 'hover:bg-foreground/5 active:bg-foreground/10 focus-visible:-outline-offset-2'
 
 export function ListRow({
   leading,
@@ -34,7 +34,7 @@ export function ListRow({
           {title}
         </div>
         {subtitle && (
-          <div className="mt-1 text-xs text-muted">{subtitle}</div>
+          <div className="mt-1 break-words text-xs text-muted">{subtitle}</div>
         )}
       </div>
       {trailing && <div className="shrink-0 text-right">{trailing}</div>}

@@ -69,15 +69,17 @@ export function SharedDataRefresh() {
 
     check()
     const timer = window.setInterval(check, CHECK_INTERVAL_MS)
+    window.addEventListener('pageshow', check)
     window.addEventListener('focus', check)
     window.addEventListener('online', check)
     document.addEventListener('visibilitychange', check)
     return () => {
       clearInterval(timer)
+      window.removeEventListener('pageshow', check)
       window.removeEventListener('focus', check)
       window.removeEventListener('online', check)
       document.removeEventListener('visibilitychange', check)
     }
   }, [router])
-  return online ? null : <div role="status" className="mx-4 mt-3 flex items-center gap-2 rounded-2xl bg-surface p-3 text-sm"><WifiOff className="size-4 shrink-0 text-muted" aria-hidden />Sei offline. I dati si aggiorneranno al ritorno della connessione.</div>
+  return online ? null : <div role="status" className="mx-4 mt-3 flex items-center gap-2 rounded-3xl glass-card p-3 text-sm"><WifiOff className="size-4 shrink-0 text-muted" aria-hidden />Sei offline. I dati si aggiorneranno al ritorno della connessione.</div>
 }

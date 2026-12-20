@@ -61,7 +61,7 @@ export default async function SpesaDetailPage({ params, searchParams }: Props) {
       <header className="flex items-center gap-3 px-4 pt-6 pb-4">
         <Link
           href={returnHref}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-raised"
+          className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-raised"
           aria-label={returnHref === '/' ? 'Torna alla home' : 'Torna allo storico'}
         >
           <ArrowLeft className="size-5" />

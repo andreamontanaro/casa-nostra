@@ -11,15 +11,15 @@ import { measureKeyboard, NO_KEYBOARD, type KeyboardMetrics } from '@/lib/keyboa
  *
  * Perché serve: su iOS la tastiera non accorcia il layout viewport, quindi un
  * elemento `position: fixed; bottom: 0` (le nostre sheet, il pannello
- * dell'assistente) e un'altezza in `svh` non si accorgono di lei. E quando la
+ * dell'assistente) e un'altezza in `dvh` non si accorgono di lei. E quando la
  * pagina non può scorrere — una sheet aperta blocca il body — iOS scopre il
  * campo a fuoco spingendo su *tutta* la finestra: il fondo della sheet finisce
  * al posto giusto da sé, ma la sua testa esce dallo schermo. Le due misure
  * servono proprio a distinguere i due casi: vedi `lib/keyboard.ts`.
  *
- * Su Android non c'è niente da calcolare: il meta viewport
+ * Su Android il meta viewport
  * `interactive-widget=resizes-content` (vedi `app/layout.tsx`) fa accorciare il
- * layout viewport al browser, e le misure restano a zero.
+ * layout viewport al browser. Gli inset restano a zero, ma il dock si nasconde.
  */
 export function KeyboardInsets() {
   useEffect(() => {
@@ -28,18 +28,30 @@ export function KeyboardInsets() {
 
     const root = document.documentElement
     let frame = 0
+    let layoutHeight = window.innerHeight
+    let layoutWidth = window.innerWidth
     let current: KeyboardMetrics = NO_KEYBOARD
 
     const measure = () => {
       frame = 0
+      // Lo zoom non è una tastiera. Con resizes-content su Android la
+      // finestra si accorcia già: nascondiamo il dock senza sottrarre due volte.
+      if (viewport.scale !== 1) return
+      const editing = !!document.activeElement?.matches('input, textarea, [contenteditable="true"]')
+      if (!editing || layoutWidth !== window.innerWidth) {
+        layoutHeight = window.innerHeight
+        layoutWidth = window.innerWidth
+      }
       const next = measureKeyboard(window.innerHeight, viewport.height, viewport.offsetTop)
-      if (next.height === current.height && next.inset === current.inset) return
+      const open = next.height > 0 || (editing && layoutHeight - window.innerHeight >= 120)
+      const wasOpen = root.hasAttribute('data-keyboard')
+      if (next.height === current.height && next.inset === current.inset && wasOpen === open) return
 
-      const opening = current.height === 0 && next.height > 0
+      const opening = !wasOpen && open
       current = next
       root.style.setProperty('--keyboard-height', `${next.height}px`)
       root.style.setProperty('--keyboard-inset', `${next.inset}px`)
-      if (next.height > 0) root.setAttribute('data-keyboard', 'open')
+      if (open) root.setAttribute('data-keyboard', 'open')
       else root.removeAttribute('data-keyboard')
 
       // Il contenitore si è appena accorciato: riportiamo il campo a fuoco al
@@ -54,9 +66,10 @@ export function KeyboardInsets() {
     // Cambio di campo a tastiera già aperta: il browser non sa che la sheet si
     // è accorciata, quindi lo scroll lo facciamo noi.
     const onFocusIn = () => {
-      if (current.height > 0) revealFocused()
+      if (root.hasAttribute('data-keyboard')) revealFocused()
     }
 
+    document.addEventListener('focusout', schedule)
     viewport.addEventListener('resize', schedule)
     viewport.addEventListener('scroll', schedule)
     window.addEventListener('orientationchange', schedule)
@@ -66,6 +79,7 @@ export function KeyboardInsets() {
 
     return () => {
       if (frame) cancelAnimationFrame(frame)
+      document.removeEventListener('focusout', schedule)
       viewport.removeEventListener('resize', schedule)
       viewport.removeEventListener('scroll', schedule)
       window.removeEventListener('orientationchange', schedule)

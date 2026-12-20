@@ -39,7 +39,7 @@ export function ExpenseRow({ expense, dateLabel, returnHref, contribution, profi
       subtitle={`${expense.paid_by_profile?.display_name ?? '—'} · ${CATEGORY_LABELS[expense.category]} · ${splitLabel(expense.split_rule, chargedTo)}`}
       trailing={
         <div className="flex flex-col items-end gap-0.5">
-          <span className="text-sm font-semibold tabular-nums text-foreground">
+          <span className="text-[.9375rem] font-bold tabular-nums text-foreground">
             {formatEur(expense.amount)}
           </span>
           {dateLabel && <span className="text-xs text-muted">{dateLabel}</span>}

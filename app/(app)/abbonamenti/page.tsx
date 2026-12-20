@@ -29,7 +29,7 @@ export default async function AbbonamentiPage() {
           <h1 className="min-w-0 flex-1 font-display text-3xl font-semibold tracking-tight">Abbonamenti</h1>
           <HeaderActions />
         </header>
-        <p role="alert" className="rounded-3xl bg-surface p-4 text-sm text-muted">
+        <p role="alert" className="rounded-3xl glass-card p-4 text-sm text-muted">
           Non riesco a leggere gli abbonamenti. Se la funzione è appena arrivata, va eseguita la migrazione{' '}
           <code className="rounded bg-surface-sunken px-1 py-0.5">2026-11-05_abbonamenti.sql</code> su Supabase.
         </p>

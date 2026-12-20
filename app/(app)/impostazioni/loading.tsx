@@ -73,11 +73,11 @@ export default function ImpostazioniLoading() {
           <SkeletonSegmented segments={3} activeIndex={2} segmentClassName="min-h-12" />
           {/* Selettore dell'accento: stessa pista, cinque campioni tondi, la
               menta (il default) selezionata. */}
-          <div className="grid grid-cols-5 gap-1 rounded-2xl bg-surface-raised p-1">
+          <div className="grid grid-cols-5 gap-1 rounded-[1.6rem] glass-track p-1">
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className={`flex min-h-12 items-center justify-center rounded-xl ${i === 0 ? 'bg-surface shadow-soft' : ''}`}
+                className={`flex min-h-12 items-center justify-center rounded-xl ${i === 0 ? 'glass-control' : ''}`}
               >
                 <Skeleton className="size-7 rounded-full" />
               </div>

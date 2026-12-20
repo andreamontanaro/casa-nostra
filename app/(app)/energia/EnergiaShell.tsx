@@ -141,7 +141,7 @@ function StatusNotice({ snapshot }: { snapshot: EnergySnapshot }) {
   }[snapshot.status]
   if (!notice) return null
   return (
-    <div role="status" className="flex items-start gap-3 rounded-2xl bg-surface p-4 text-sm">
+    <div role="status" className="flex items-start gap-3 rounded-3xl glass-card p-4 text-sm">
       <notice.Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
       <p>{notice.text}</p>
     </div>

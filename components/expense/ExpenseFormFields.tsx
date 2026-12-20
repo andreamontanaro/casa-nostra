@@ -179,14 +179,14 @@ export function ExpenseFormFields({
                     'transition-[border-color,background-color,transform] duration-150 active:scale-[0.97]',
                     'disabled:opacity-50',
                     isActive
-                      ? 'border-accent bg-accent-muted'
-                      : 'border-border bg-surface hover:border-accent/40',
+                      ? 'border-accent glass-lens'
+                      : 'border-border glass-field hover:border-accent/40',
                   )}
                 >
                   <CategoryIcon category={cat} size="sm" />
                   <span
                     className={cn(
-                      'w-full break-words text-center text-xs font-medium',
+                      'w-full break-words text-center text-[clamp(.6875rem,3.2vw,.75rem)] font-medium',
                       isActive ? 'text-accent-soft' : 'text-muted',
                     )}
                   >
@@ -278,8 +278,8 @@ export function ExpenseFormFields({
                   'transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97]',
                   'disabled:opacity-50',
                   isActive
-                    ? 'border-accent bg-accent-muted text-accent-soft'
-                    : 'border-border bg-surface text-muted hover:border-accent/40',
+                    ? 'border-accent glass-lens text-accent-soft'
+                    : 'border-border glass-field text-muted hover:border-accent/40',
                 )}
               >
                 {p.id === currentUserId ? 'Io' : p.display_name}
@@ -384,7 +384,7 @@ function DateField({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           className={cn(
-            'h-12 w-full rounded-2xl border border-border bg-surface px-4 text-base text-foreground',
+            'h-12 w-full rounded-2xl border border-border glass-field px-4 text-base text-foreground',
             'shadow-soft focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent',
             'disabled:opacity-50',
           )}

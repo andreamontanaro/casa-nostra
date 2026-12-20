@@ -41,7 +41,7 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
 
     function onTouchStart(e: TouchEvent) {
       startY = null
-      if (window.scrollY > 0) return
+      if (window.scrollY > 0 || !navigator.onLine || e.touches.length !== 1) return
       // Con una sheet o un dialog aperti il gesto è loro (scorrere, chiudere):
       // la pagina sotto non deve muoversi né ricaricarsi.
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
@@ -60,8 +60,8 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
       setPull(next)
     }
 
-    function onTouchEnd() {
-      const shouldRefresh = startY !== null && distance >= THRESHOLD
+    function onTouchEnd(event: TouchEvent) {
+      const shouldRefresh = event.type === 'touchend' && navigator.onLine && startY !== null && distance >= THRESHOLD
       startY = null
       distance = 0
       setPull(0)
@@ -98,7 +98,7 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
           <motion.div
             initial={false}
             animate={{ scale: 0.6 + progress * 0.4, opacity: 0.4 + progress * 0.6 }}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface shadow-card"
+            className="flex h-9 w-9 items-center justify-center rounded-full glass"
           >
             <RefreshCw
               className={refreshing ? 'size-4 animate-spin text-accent' : 'size-4 text-muted'}

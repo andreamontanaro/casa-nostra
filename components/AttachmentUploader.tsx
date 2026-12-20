@@ -158,7 +158,7 @@ function PendingRow({
   }, [previewUrl])
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2">
+    <li className="flex items-center gap-3 rounded-2xl glass-card px-3 py-2">
       <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-raised">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -176,7 +176,7 @@ function PendingRow({
         onClick={onRemove}
         disabled={disabled}
         aria-label="Rimuovi allegato"
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors disabled:opacity-50"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors disabled:opacity-50"
       >
         <X className="size-4" />
       </button>

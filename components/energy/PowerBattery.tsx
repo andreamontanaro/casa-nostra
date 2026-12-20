@@ -60,11 +60,11 @@ export function PowerBattery({ reading, stale }: { reading: RealtimeReading; sta
         aria-valuetext={`${formatWatts(reading.watts)}, ${level.percent}% di ${formatKw(level.limitKw)}`}
         className="mt-5 flex items-center"
       >
-        <div className="h-24 flex-1 rounded-[22px] border-[3px] border-border-strong p-1.5">
-          <div className="relative h-full overflow-hidden rounded-[14px] bg-surface-sunken">
+        <div className="glass-card h-24 flex-1 rounded-[22px] border-[3px] border-border-strong p-1.5">
+          <div className="relative h-full overflow-hidden rounded-[14px] glass-track">
             <div
               className={cn(
-                'absolute inset-y-0 left-0 rounded-[12px] transition-[width,background-color] duration-700 ease-out motion-reduce:transition-none',
+                'glass-tint absolute inset-y-0 left-0 rounded-[12px] transition-[width,background-color] duration-700 ease-out motion-reduce:transition-none',
                 FILL[level.band],
               )}
               style={{ width: `${fill * 100}%` }}

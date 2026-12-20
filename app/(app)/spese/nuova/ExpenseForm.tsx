@@ -94,7 +94,20 @@ export function ExpenseForm({ profiles, currentUserId, suggestions = [], redirec
     if (amount === null) errors.amount = 'Usa un importo positivo, con al massimo due decimali.'
     if (!draft.description.trim()) errors.description = 'Scrivi a cosa si riferisce la spesa.'
     if (draft.splitRule === 'custom' && (custom === null || amount === null || custom >= amount)) errors.custom_other_share = 'La quota deve essere positiva e inferiore al totale.'
-    if (Object.keys(errors).length) { setState({ fieldErrors: errors }); return }
+    const firstError = Object.keys(errors)[0]
+    if (firstError) {
+      setState({ fieldErrors: errors })
+      const field = event.currentTarget.elements.namedItem(firstError)
+      if (field instanceof HTMLElement) {
+        field.focus({ preventScroll: true })
+        field.scrollIntoView({ block: 'center' })
+      }
+      return
+    }
+    if (!navigator.onLine) {
+      setState({ error: 'Sei offline. I campi restano qui. Riprova quando torna la connessione.' })
+      return
+    }
     submitting.current = true
     onPendingChange?.(true)
     startTransition(async () => {
@@ -147,9 +160,9 @@ export function ExpenseForm({ profiles, currentUserId, suggestions = [], redirec
       <input type="hidden" name="has_attachments" value={files.length ? '1' : '0'} />
       {state.existingExpenseId && <Link className="mt-4 flex min-h-12 items-center justify-center rounded-2xl bg-accent-muted p-3 text-accent" href={`/spese/${state.existingExpenseId}`}>Controlla la spesa già presente</Link>}
       {state.error && <p role="alert" className="mt-4 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">{state.error}</p>}
-      <div className={cn('mt-5', isSheet && 'sticky bottom-0 z-10 -mx-4 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom))]')}>
+      <div className={cn('mt-5', isSheet && 'sticky bottom-0 z-10 -mx-4 glass-edge rounded-t-3xl px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom))]')}>
         <Button type="submit" size="lg" loading={pending} className="w-full">{savedId ? 'Riprova caricamento allegati' : 'Salva spesa'}</Button>
-        {savedId && <Button variant="ghost" className="mt-2 w-full" disabled={pending} onClick={finish}>Completa senza gli allegati mancanti</Button>}
+        {savedId && <Button type="button" variant="ghost" className="mt-2 w-full" disabled={pending} onClick={finish}>Completa senza gli allegati mancanti</Button>}
       </div>
     </form>
   )

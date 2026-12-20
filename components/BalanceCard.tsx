@@ -29,7 +29,7 @@ interface Props {
 
 /** Classi della cifra al centro dell'anello: più è lunga, più è piccola. */
 export function balanceAmountClass(amount: number) {
-  return `whitespace-nowrap ${amount >= 1000000 ? 'text-[.8rem]' : amount >= 10000 ? 'text-[1rem]' : amount >= 1000 ? 'text-[1.2rem]' : 'text-[1.65rem]'}`
+  return `whitespace-nowrap ${amount >= 1000000 ? 'text-[.8rem]' : amount >= 10000 ? 'text-[1rem]' : amount >= 1000 ? 'text-[1.2rem]' : 'text-[1.85rem]'}`
 }
 
 /** Classi di «Siete in pari» al centro dell'anello. */
@@ -59,7 +59,7 @@ export function BalanceCard({ rows, currentUserId, expenses, reveal = false, hea
           ) : (
             <><p className="max-w-full text-sm text-muted">{net > 0 ? 'Devi ricevere' : 'Devi dare'}</p>
               <AmountDisplay ref={headlineRef} value={Math.abs(net)} className={`mt-1 max-w-full ${balanceAmountClass(Math.abs(net))}`} />
-              <p className="mt-2 max-w-full break-words text-sm font-medium">{net > 0 ? 'da' : 'a'} {otherName}</p>
+              <p className="mt-2 max-w-full truncate text-sm font-medium">{net > 0 ? 'da' : 'a'} {otherName}</p>
               {/* Quante spese aperte formano il saldo: solo il numero con l'icona. */}
               <p className="mt-1.5 flex items-center gap-1 text-xs tabular-nums text-muted">
                 <Receipt className="size-3.5" aria-hidden />{expenses.length}
@@ -73,10 +73,10 @@ export function BalanceCard({ rows, currentUserId, expenses, reveal = false, hea
   )
 }
 
-const ACTION_CLASS = 'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-start gap-1.5 rounded-2xl px-1 pt-1 text-center text-xs font-semibold leading-tight text-foreground transition-colors hover:bg-foreground/5 active:bg-foreground/5'
+const ACTION_CLASS = 'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-start gap-2 rounded-2xl pt-1 text-center text-[clamp(.65rem,3vw,.75rem)] font-semibold leading-tight text-foreground hover:text-accent'
 
 function ActionIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent-soft"><Icon className="size-5" aria-hidden /></span>
+  return <span className="glass-control glass-action flex size-12 shrink-0 items-center justify-center rounded-full text-accent"><Icon className="size-5" aria-hidden /></span>
 }
 
 /**

@@ -90,7 +90,7 @@ function MenuLink({
       className={cn(
         'flex items-center gap-3 rounded-2xl px-3 py-2.5',
         'transition-colors duration-150',
-        active ? 'bg-accent-muted' : 'hover:bg-surface-raised',
+        active ? 'glass-lens' : 'hover:bg-surface-raised',
       )}
     >
       <Icon className={cn('size-5 shrink-0', active ? 'text-accent-soft' : 'text-muted')} />

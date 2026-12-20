@@ -6,5 +6,5 @@ const sizes = { sm: 'size-8 rounded-xl [&>svg]:size-4', md: 'size-10 rounded-2xl
 export function CategoryIcon({ category, size = 'md', className }: { category: string; size?: keyof typeof sizes; className?: string }) {
   const Icon = ICONS[category] ?? Package
   const container = CATEGORY_VISUAL[category]?.container ?? CATEGORY_VISUAL.altro.container
-  return <span aria-hidden className={cn('flex shrink-0 items-center justify-center text-foreground', sizes[size], container, className)}><Icon strokeWidth={1.8} /></span>
+  return <span aria-hidden className={cn('glass-icon flex shrink-0 items-center justify-center text-foreground', sizes[size], container, className)}><Icon strokeWidth={1.8} /></span>
 }

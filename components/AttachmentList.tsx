@@ -46,7 +46,7 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
           return (
             <li
               key={a.id}
-              className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface"
+              className="group relative flex flex-col overflow-hidden rounded-2xl glass-card"
             >
               {image && a.signed_url ? (
                 <button
@@ -74,8 +74,8 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
                 </a>
               )}
 
-              <div className="flex items-center gap-2 px-3 py-2">
-                <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-2 sm:flex-nowrap">
+                <div className="min-w-0 basis-full sm:flex-1">
                   <p className="truncate text-xs font-medium text-foreground">
                     {a.file_name}
                   </p>
@@ -90,7 +90,7 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Scarica allegato"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground transition-colors"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground transition-colors"
                   >
                     <Download className="size-4" />
                   </a>
@@ -100,7 +100,7 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
                     type="button"
                     onClick={() => setDeleteTarget(a)}
                     aria-label="Elimina allegato"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors"
                   >
                     <Trash2 className="size-4" />
                   </button>

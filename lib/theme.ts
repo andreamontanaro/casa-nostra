@@ -51,6 +51,8 @@ export function isAccent(value: unknown): value is Accent {
 export function syncThemeColor(accent: Accent) {
   const { bgLight, bgDark } = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0]
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
-    meta.content = meta.media.includes('dark') ? bgDark : bgLight
+    const theme = document.documentElement.dataset.theme
+    const dark = theme ? theme === 'dark' : meta.media.includes('dark')
+    meta.content = dark ? bgDark : bgLight
   })
 }

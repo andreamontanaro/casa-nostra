@@ -118,7 +118,7 @@ export function AnticipateChargeSheet({
                   className={cn(
                     'flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2.5 text-center',
                     'transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97] disabled:opacity-50',
-                    active ? 'border-accent bg-accent-muted text-accent-soft' : 'border-border bg-surface text-foreground hover:border-accent/40',
+                    active ? 'border-accent glass-lens text-accent-soft' : 'border-border glass-field text-foreground hover:border-accent/40',
                   )}
                 >
                   <span className="text-sm font-semibold">{option.label}</span>

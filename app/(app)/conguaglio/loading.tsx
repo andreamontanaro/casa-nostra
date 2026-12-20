@@ -72,7 +72,7 @@ export default function ConguaglioLoading() {
         </section>
       </div>
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-background/95 px-4 py-4 backdrop-blur-md lg:bottom-0">
+      <div className="sticky bottom-[var(--dock-clearance)] z-20 glass rounded-3xl px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Skeleton className="h-4 w-40 rounded-md" />

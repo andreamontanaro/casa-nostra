@@ -48,7 +48,7 @@ export function AttachmentLightbox({ url, fileName, onClose }: AttachmentLightbo
           )}
           <DialogPrimitive.Close
             aria-label="Chiudi"
-            className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] flex size-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
+            className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] flex size-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
           >
             <X className="size-5" />
           </DialogPrimitive.Close>

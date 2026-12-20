@@ -232,7 +232,7 @@ export function ShoppingShell({
         <HeaderActions />
       </header>
 
-      <form onSubmit={quickAdd} aria-busy={quickPending > 0 || undefined} className="flex items-center gap-2 rounded-3xl bg-surface p-2">
+      <form onSubmit={quickAdd} aria-busy={quickPending > 0 || undefined} className="flex items-center gap-2 rounded-full glass-card p-2">
         <input ref={quickInput} aria-label="Prodotto da aggiungere" placeholder="Cosa serve? Es. x2 mele" value={quickName} onChange={(e) => setQuickName(e.target.value)}
           className="min-h-12 min-w-0 flex-1 rounded-2xl bg-transparent px-3 text-base" enterKeyHint="send" />
         <Button type="submit" aria-label="Aggiungi prodotto" disabled={!quickName.trim()} className="shrink-0 px-4">
@@ -343,7 +343,7 @@ export function ShoppingShell({
       )}
 
       {boughtItems.length > 0 && (
-        <details className="rounded-3xl bg-surface p-4"><summary className="min-h-11 font-semibold">Comprati di recente ({boughtItems.length})</summary>
+        <details className="rounded-3xl glass-card p-4"><summary className="min-h-11 font-semibold">Comprati di recente ({boughtItems.length})</summary>
         <section className="mt-3">
           <div className="mb-3 flex items-center justify-between px-1">
             <h2 className="text-label font-semibold uppercase tracking-wide text-muted">
@@ -393,9 +393,9 @@ export function ShoppingShell({
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.9 }}
         className={cn(
-          'fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] app-fab z-30 hide-on-keyboard',
+          'fixed app-fab z-30 hide-on-keyboard',
           'flex size-14 items-center justify-center rounded-full',
-          'bg-accent text-accent-foreground shadow-fab',
+          'bg-accent text-accent-foreground',
         )}
       >
         <Plus className="size-6" strokeWidth={2.5} />

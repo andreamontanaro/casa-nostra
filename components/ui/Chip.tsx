@@ -27,11 +27,9 @@ export function Chip({
         'transition-[border-color,background-color,color,transform] duration-150',
         'active:scale-[0.97]',
         'disabled:opacity-50 disabled:pointer-events-none',
-        variant === 'filter'
-          ? active
-            ? 'border border-transparent bg-accent text-accent-foreground'
-            : 'border border-border-strong bg-transparent text-muted hover:border-accent/50 hover:text-foreground'
-          : 'border border-border-strong bg-transparent text-muted hover:border-accent/50 hover:text-foreground',
+        variant === 'filter' && active
+          ? 'glass-tint bg-accent text-accent-foreground'
+          : 'glass-control text-foreground hover:bg-accent-muted',
         className,
       )}
       {...props}

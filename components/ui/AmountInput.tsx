@@ -44,7 +44,7 @@ export function AmountInput({
       )}
       <div
         className={cn(
-          'flex items-center rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-150',
+          'flex items-center rounded-2xl border glass-field transition-[border-color,box-shadow] duration-150',
           'focus-within:ring-2 focus-within:ring-accent focus-within:border-transparent',
           error ? 'border-destructive' : 'border-border',
           isHero ? 'h-20 gap-2 px-5 justify-center' : 'h-12 gap-1.5 px-4',
@@ -68,6 +68,14 @@ export function AmountInput({
           aria-describedby={error ? `${inputId}-error` : undefined}
           type="text"
           inputMode="decimal"
+          enterKeyHint={isHero ? 'next' : 'done'}
+          onKeyDown={(event) => {
+            if (!isHero || event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            const next = event.currentTarget.closest('form, [role="dialog"]')?.querySelector<HTMLInputElement>('input[name="description"]')
+            if (!next) return
+            event.preventDefault()
+            next.focus()
+          }}
           placeholder={placeholder}
           required
           disabled={disabled}
@@ -76,7 +84,7 @@ export function AmountInput({
           data-autofocus={focusOnOpen ? '' : undefined}
           className={cn(
             'min-w-0 bg-transparent font-bold text-foreground tabular-nums',
-            'placeholder:font-medium placeholder:text-muted/50',
+            'placeholder:font-medium placeholder:text-muted/80',
             'focus:outline-none',
             isHero
               ? 'w-full font-display text-display-sm tracking-[-0.02em] text-center'

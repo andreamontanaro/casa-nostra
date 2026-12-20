@@ -71,7 +71,7 @@ export function HomeShell({
     <div className="px-4 pt-4 pb-24 lg:pb-6">
       <BalanceStrip rows={balanceRows} currentUserId={userId} expenses={openExpenses} headline={balanceHeadline} ring={balanceRing} />
       <header className="mb-4 flex items-center gap-3 px-1 reveal-up">
-        <h1 className="min-w-0 flex-1 font-display text-3xl font-semibold tracking-tight">Ciao, {profiles.find((p) => p.id === userId)?.display_name.split(' ')[0] ?? 'bentornato'}.</h1>
+        <h1 className="min-w-0 flex-1 font-display truncate text-[clamp(1.5rem,6.8vw,1.875rem)] font-semibold tracking-tight">Ciao, {profiles.find((p) => p.id === userId)?.display_name.split(' ')[0] ?? 'bentornato'}.</h1>
         <HeaderActions />
       </header>
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
@@ -106,7 +106,7 @@ export function HomeShell({
 
       <section>
         <div className="mb-3 flex items-center justify-between px-1 reveal-up" style={revealDelay(recentStep)}>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
             Ultime spese
           </h2>
           <Link href="/spese" className="flex min-h-11 items-center text-sm font-semibold text-accent">
@@ -151,8 +151,7 @@ export function HomeShell({
 
 /**
  * Le righe di una sezione della home, che entrano una dopo l'altra da `step`.
- * Pannello pulito, su richiesta: superficie senza bordo, ombra né righe di
- * divisione tra le spese. Con `upcomingToday` sono spese future: ognuna porta
+ * Un unico pannello per gruppo. Con `upcomingToday` sono spese future: ognuna porta
  * la spunta «Conta subito nel saldo».
  */
 function ExpenseCard({ expenses, step, contributions, profiles, upcomingToday }: {

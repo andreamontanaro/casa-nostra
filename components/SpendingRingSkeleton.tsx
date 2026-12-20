@@ -13,7 +13,7 @@ export function SpendingRingSkeleton({ compact = false }: { compact?: boolean })
       <div
         className={cn(
           'relative mx-auto aspect-square w-full',
-          compact ? 'max-w-[11.5rem]' : 'max-w-[17rem]',
+          compact ? 'max-w-[13rem]' : 'max-w-[17rem]',
         )}
       >
         <Skeleton className="size-full rounded-full" />

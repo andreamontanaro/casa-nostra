@@ -127,7 +127,7 @@ export function ReceiptCheckSheet({ open, onOpenChange, sharedFile }: ReceiptChe
       footer={
         result?.ok ? (
           <div className="space-y-2">
-            <Link href={`/spese/nuova?scontrino=${result.checkId}`} onClick={() => close(false)} className="flex min-h-13 items-center justify-center rounded-2xl bg-accent px-4 py-3 font-semibold text-accent-foreground">Crea spesa da questo scontrino</Link>
+            <Link href={`/spese/nuova?scontrino=${result.checkId}`} onClick={() => close(false)} className="flex min-h-13 items-center justify-center rounded-full glass-tint bg-accent px-4 py-3 font-semibold text-accent-foreground">Crea spesa da questo scontrino</Link>
             <p className="text-center text-xs text-muted">Potrai controllare i dati prima di salvare.</p>
             <Button className="w-full" variant="ghost" onClick={() => close(false)}>Torna alla lista</Button>
           </div>

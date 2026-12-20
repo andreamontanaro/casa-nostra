@@ -66,7 +66,7 @@ export function SkeletonListRow({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center gap-3 px-4 py-3', className)}>
+    <div className={cn('flex items-center gap-2.5 px-3 py-3.5 sm:gap-3 sm:px-4', className)}>
       {leading}
       <div className="min-w-0 flex-1">
         <Skeleton className={cn('h-4 rounded-md', titleClassName)} />
@@ -138,14 +138,14 @@ export function SkeletonSegmented({
   segmentClassName?: string
 }) {
   return (
-    <div className="flex gap-1 rounded-2xl bg-surface-raised p-1">
+    <div className="flex gap-1 rounded-[1.6rem] glass-track p-1">
       {Array.from({ length: segments }).map((_, i) => (
         <div
           key={i}
           className={cn(
-            'flex min-w-0 flex-1 items-center justify-center rounded-xl',
+            'flex min-w-0 flex-1 items-center justify-center rounded-[1.3rem]',
             segmentClassName,
-            i === activeIndex && 'bg-surface shadow-soft',
+            i === activeIndex && 'glass-control',
           )}
         >
           <Skeleton className="h-4 w-3/5 rounded-md" />

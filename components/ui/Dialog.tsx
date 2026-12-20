@@ -37,7 +37,7 @@ export function Dialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
           className={cn(
-            'fixed inset-0 z-50 bg-black/50 backdrop-blur-sm',
+            'fixed inset-0 z-50 bg-black/35',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
           )}
@@ -51,7 +51,7 @@ export function Dialog({
           }}
           className={cn(
             'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2',
-            'rounded-[28px] border border-border/60 bg-surface shadow-dialog',
+            'rounded-[2rem] overflow-y-auto overscroll-contain glass-sheet',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
             'data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95',
@@ -69,7 +69,7 @@ export function Dialog({
             )}
             {children && <div className="mt-4">{children}</div>}
           </div>
-          <div className="flex gap-3 border-t border-border px-6 py-4">
+          <div className="flex flex-wrap gap-3 px-4 pb-4">
             <Button
               variant="secondary"
               size="md"

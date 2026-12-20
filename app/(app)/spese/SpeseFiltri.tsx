@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Search, X, ChevronLeft, ChevronRight, SlidersHorizontal, CalendarClock } from 'lucide-react'
+import { Search, X, ChevronLeft, ChevronRight, ChevronDown, SlidersHorizontal, CalendarClock } from 'lucide-react'
 import { ExpenseRow } from '@/components/ExpenseRow'
 import { UpcomingExpenseRow } from '@/components/UpcomingExpenseRow'
 import { SettlementRow } from '@/components/SettlementRow'
@@ -51,7 +51,15 @@ export function SpeseFiltri({ expenses, settlements, contributions, profiles, on
   // Le spese chiuse da un conguaglio: ci si arriva dalla sua riga o dal
   // dettaglio di una spesa saldata. Un id che non esiste non filtra niente.
   const settlementFilter = settlements.find((s) => s.id === params.get('conguaglio'))
-  const hasFilter = status !== 'tutte' || category !== 'tutte' || Boolean(month || query || from || until || settlementFilter)
+  const filterLabels = [
+    status === 'aperte' ? 'Aperte' : status === 'saldate' ? 'Saldate' : '',
+    category !== 'tutte' && CATEGORY_LABELS[category],
+    month && new Intl.DateTimeFormat('it-IT', { month: 'short', year: 'numeric' }).format(new Date(month + '-01T12:00:00')),
+    (from || until) && 'Periodo personalizzato',
+    settlementFilter && 'Conguaglio',
+    query && `“${query}”`,
+  ].filter(Boolean)
+  const hasFilter = filterLabels.length > 0
   function search(value: string) {
     setQuery(value)
     update('q', value, value)
@@ -118,31 +126,34 @@ export function SpeseFiltri({ expenses, settlements, contributions, profiles, on
   const returnHref = '/spese' + (returnParams.toString() ? '?' + returnParams.toString() : '')
 
   return <div className="space-y-3 pb-24">
-    <details className="group rounded-2xl bg-surface">
+    <details className="group rounded-3xl glass-card">
       <summary className="flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal className="size-4 text-accent" aria-hidden />
-        <span>Filtri e ricerca{hasFilter ? ' · attivi' : ''}</span><span className="ml-auto text-muted group-open:hidden">Apri</span><span className="ml-auto hidden text-muted group-open:inline">Chiudi</span>
+        <span className="min-w-0 flex-1">Filtri e ricerca
+          {hasFilter && <span className="block truncate text-xs font-medium text-accent">{filterLabels.join(' · ')}</span>}
+        </span>
+        <ChevronDown aria-hidden className="size-5 text-muted transition-transform group-open:rotate-180" />
       </summary>
       <div className="space-y-4 p-4 pt-0 sm:p-5 sm:pt-0">
+      <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <input type="search" enterKeyHint="search" aria-label="Cerca una spesa" placeholder="Cerca una spesa…" value={query} onChange={(e) => search(e.target.value)} className="h-12 w-full rounded-full glass-field pr-12 pl-10 text-base" />
+          {query && <button aria-label="Cancella ricerca" type="button" onClick={() => search('')} className="absolute top-0.5 right-1 flex size-11 items-center justify-center rounded-full"><X className="size-4" aria-hidden /></button>}
+        </div>
+        <select aria-label="Categoria" value={category} onChange={(e) => update('cat', e.target.value)} className="min-h-12 min-w-0 rounded-2xl border border-border glass-field px-3 text-base">
+          <option value="tutte">Tutte le categorie</option>{Constants.public.Enums.expense_category.map((cat) => <option key={cat} value={cat}>{CATEGORY_LABELS[cat]}</option>)}
+        </select>
+      </div>
       {(from || until) && <p className="text-sm text-muted">Periodo dalle statistiche: {from ? formatDate(from) : "inizio storico"} – {until ? formatDate(until) : "oggi"}. Scegli un mese per cambiarlo.</p>}
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Mese precedente" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-raised" onClick={() => update('mese', shiftMonth(month || currentMonth, -1))}><ChevronLeft className="size-5" aria-hidden /></button>
         <div className="min-w-0 flex-1"><label htmlFor="history-month" className="mb-1 block text-xs text-muted">Periodo</label>
-          <input id="history-month" type="month" value={month} onChange={(e) => update('mese', e.target.value)} className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-base" /></div>
+          <input id="history-month" type="month" value={month} onChange={(e) => update('mese', e.target.value)} className="min-h-11 w-full min-w-0 rounded-xl border border-border glass-field px-3 text-base" /></div>
         <button type="button" aria-label="Mese successivo" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-raised" onClick={() => update('mese', shiftMonth(month || currentMonth, 1))}><ChevronRight className="size-5" aria-hidden /></button>
       </div>
-      <div className="flex gap-2"><Button size="sm" variant={month === currentMonth ? 'secondary' : 'ghost'} onClick={() => update('mese', currentMonth)}>Questo mese</Button><Button size="sm" variant={!month ? 'secondary' : 'ghost'} onClick={() => update('mese', '')}>Tutto lo storico</Button></div>
+      <div className="grid grid-cols-2 gap-2"><Button size="sm" className="px-1 text-[.8125rem]" variant={month === currentMonth ? 'secondary' : 'ghost'} onClick={() => update('mese', currentMonth)}>Questo mese</Button><Button size="sm" className="px-1 text-[.8125rem]" variant={!month && !from && !until ? 'secondary' : 'ghost'} onClick={() => update('mese', '')}>Tutto lo storico</Button></div>
       <SegmentedControl groupId="history-status" label="Stato delle spese" value={status} onChange={(v) => update('stato', v)}
         options={[{ value: 'tutte', label: 'Tutte' }, { value: 'aperte', label: 'Aperte' }, { value: 'saldate', label: 'Saldate' }]} />
-      <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
-        <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input type="search" aria-label="Cerca una spesa" placeholder="Cerca una spesa…" value={query} onChange={(e) => search(e.target.value)} className="h-12 w-full rounded-2xl bg-surface-raised pr-12 pl-10 text-base" />
-          {query && <button aria-label="Cancella ricerca" type="button" onClick={() => search('')} className="absolute top-0.5 right-1 flex size-11 items-center justify-center rounded-full"><X className="size-4" aria-hidden /></button>}
-        </div>
-        <select aria-label="Categoria" value={category} onChange={(e) => update('cat', e.target.value)} className="min-h-12 min-w-0 rounded-2xl border border-border bg-surface px-3 text-base">
-          <option value="tutte">Tutte le categorie</option>{Constants.public.Enums.expense_category.map((cat) => <option key={cat} value={cat}>{CATEGORY_LABELS[cat]}</option>)}
-        </select>
-      </div>
       </div>
     </details>
     <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm" aria-live="polite">
@@ -153,7 +164,7 @@ export function SpeseFiltri({ expenses, settlements, contributions, profiles, on
     {entries.length === 0 && upcoming.length === 0 ? <Card className="px-5 py-10 text-center"><p className="font-display text-2xl font-semibold">{expenses.length ? 'Nessuna corrispondenza' : 'La prima spesa, insieme.'}</p><p className="mt-3 text-sm text-muted">{expenses.length ? 'Prova un altro periodo o una categoria diversa.' : 'Aggiungi una spesa per iniziare a tenere i conti.'}</p>
       {!expenses.length && onAddExpense && <Button className="mt-5" onClick={onAddExpense}>Aggiungi spesa</Button>}</Card>
       : <>{upcoming.length > 0 && <section aria-labelledby="history-upcoming">
-        <div className="sticky top-[env(safe-area-inset-top)] z-10 mb-2 flex justify-between gap-3 bg-background/95 px-1 py-3 text-xs font-semibold backdrop-blur-md">
+        <div className="sticky top-[env(safe-area-inset-top)] z-10 mb-2 flex justify-between gap-3 glass-edge rounded-full px-3 py-3 text-xs font-semibold">
           <h2 id="history-upcoming" className="flex items-center gap-1.5"><CalendarClock className="size-3.5 text-accent" aria-hidden />Spese future</h2>
           <span className="tabular-nums">{formatEur(upcoming.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100)}</span>
         </div>
@@ -163,7 +174,7 @@ export function SpeseFiltri({ expenses, settlements, contributions, profiles, on
       {Array.from(groups, ([date, items]) => {
         const dayExpenses = items.flatMap((item) => item.kind === 'expense' ? [item.expense] : [])
         return <section key={date}>
-          <div className="sticky top-[env(safe-area-inset-top)] z-10 mb-2 flex justify-between gap-3 bg-background/95 px-1 py-3 text-xs font-semibold backdrop-blur-md">
+          <div className="sticky top-[env(safe-area-inset-top)] z-10 mb-2 flex justify-between gap-3 glass-edge rounded-full px-3 py-3 text-xs font-semibold">
             <h2>{formatDate(date)}</h2>{dayExpenses.length > 0 && <span className="tabular-nums">{formatEur(dayExpenses.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100)}</span>}
           </div>
           <div className="space-y-2">{segments(items).map((segment) => segment.kind === 'settlement'

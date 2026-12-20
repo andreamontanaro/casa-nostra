@@ -8,7 +8,6 @@ import { DisplayNameProvider } from '@/components/HeaderActions'
 import { FlashToast } from '@/components/FlashToast'
 import { PageTransition } from '@/components/PageTransition'
 import { PullToRefresh } from '@/components/PullToRefresh'
-import { ShareTargetWorker } from '@/components/ShareTargetWorker'
 import { getMyDisplayName } from '@/lib/queries'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,18 +19,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Niente top bar: titolo, assistente e menu stanno in cima a ogni pagina
           (`HeaderActions`). Resta solo un velo sotto la barra di stato, dove
           c'è la tacca, perché il contenuto non ci scorra dietro scoperto. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-background/95 backdrop-blur-md" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] glass-edge" />
       <AppMenu />
       <DesktopNav />
-      <main id="main-content" className="mx-auto w-full max-w-lg pt-[env(safe-area-inset-top)] pb-[calc(4rem+env(safe-area-inset-bottom))] md:max-w-3xl lg:max-w-6xl lg:pl-60 lg:pb-8">
+      <main id="main-content" className="mx-auto w-full max-w-lg pt-[env(safe-area-inset-top)] pb-[var(--dock-clearance)] md:max-w-3xl lg:max-w-6xl lg:pl-60 lg:pb-8">
         <SharedDataRefresh />
         <PullToRefresh>
           <PageTransition>{children}</PageTransition>
         </PullToRefresh>
       </main>
+      <div aria-hidden className="dock-edge pointer-events-none fixed inset-x-0 bottom-0 z-30 hide-on-keyboard lg:hidden" />
       <BottomNav />
       <AssistantChat />
-      <ShareTargetWorker />
       <Suspense fallback={null}>
         <FlashToast />
       </Suspense>

@@ -115,7 +115,7 @@ export function ConguaglioClient({ expenses, otherUserName, telegramEnabled, off
         </section>
       </div>
 
-      {expenses.length > 0 && <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-background/95 px-4 py-4 backdrop-blur-md lg:bottom-0">
+      {expenses.length > 0 && <div className="sticky bottom-[var(--dock-clearance)] z-20 glass rounded-3xl px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm"><p className="font-semibold">{selected.length} spese selezionate</p><p className="mt-1 text-muted">{net !== 0 ? `${payer} → ${receiver} · ${formatEur(absAmount)}` : selected.length ? 'Niente da versare' : 'Seleziona almeno una spesa'}</p></div>
           <Button size="lg" disabled={net === 0 || selected.length === 0} onClick={() => setConfirmation({ fingerprint, amount: net })}>Registra bonifico effettuato</Button>

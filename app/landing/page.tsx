@@ -122,10 +122,10 @@ function InviteNote({ className }: { className?: string }) {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-svh bg-background text-foreground">
+    <div className="min-h-svh text-foreground">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-surface/60 backdrop-blur-xl backdrop-saturate-150 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4">
+      <header className="sticky top-[max(0.75rem,env(safe-area-inset-top))] glass z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-3xl rounded-full">
+        <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between pl-4 pr-1.5">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icon-192.png" alt="" className="size-7 rounded-lg" />
@@ -165,11 +165,11 @@ export default function LandingPage() {
 
         {/* Mock card del saldo */}
         <div className="mx-auto mt-10 max-w-sm">
-          <div className="rounded-3xl bg-gradient-to-br from-accent via-accent to-accent-soft p-5 text-left text-accent-foreground shadow-card">
+          <div className="glass rounded-[2rem] p-6 text-left">
             <p className="text-sm/none opacity-80">Saldo corrente</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums">128,40 €</p>
+            <p className="mt-2 font-display text-4xl text-accent font-bold tabular-nums">128,40 €</p>
             <p className="mt-1 text-sm opacity-90">Giulia deve a Marco</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/20 pt-4 text-xs">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
               <div>
                 <p className="opacity-80">Hai anticipato</p>
                 <p className="mt-0.5 font-semibold tabular-nums">540,00 €</p>
@@ -190,7 +190,7 @@ export default function LandingPage() {
           {useCases.map(({ icon: Icon, title, body }) => (
             <Card key={title}>
               <CardContent className="p-5">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-accent-muted text-accent">
+                <div className="flex size-10 items-center justify-center rounded-full glass-icon bg-accent-muted text-accent">
                   <Icon className="size-5" strokeWidth={2} />
                 </div>
                 <h3 className="mt-3 font-semibold">{title}</h3>
@@ -202,7 +202,7 @@ export default function LandingPage() {
       </Reveal>
 
       {/* Come funziona */}
-      <Reveal className="bg-surface-sunken/60">
+      <Reveal className="bg-surface-sunken/30">
         <div className="mx-auto w-full max-w-3xl px-4 py-12">
           <h2 className="text-center text-2xl font-bold tracking-tight">Come funziona</h2>
           <p className="mx-auto mt-2 max-w-md text-center text-sm text-muted">
@@ -212,7 +212,7 @@ export default function LandingPage() {
             {steps.map(({ n, title, body }) => (
               <li
                 key={n}
-                className="flex gap-4 rounded-2xl bg-surface p-5"
+                className="flex gap-4 rounded-3xl glass-card p-5"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">
                   {n}
@@ -232,8 +232,8 @@ export default function LandingPage() {
         <h2 className="text-center text-2xl font-bold tracking-tight">Tutto quello che serve</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {features.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex gap-4 rounded-2xl bg-surface p-5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent">
+            <div key={title} className="flex gap-4 rounded-3xl glass-card p-5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full glass-icon bg-accent-muted text-accent">
                 <Icon className="size-5" strokeWidth={2} />
               </div>
               <div>
@@ -246,7 +246,7 @@ export default function LandingPage() {
       </Reveal>
 
       {/* Assistente IA */}
-      <Reveal className="bg-surface-sunken/60">
+      <Reveal className="bg-surface-sunken/30">
         <div className="mx-auto w-full max-w-3xl px-4 py-14">
           <div className="text-center">
             <Badge variant="accent" className="mb-4">

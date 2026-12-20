@@ -6,9 +6,14 @@ import { Send } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import { Markdown } from '@/components/ui/Markdown'
+import dynamic from 'next/dynamic'
 import { ASSISTANT_OPEN_EVENT } from '@/lib/assistant/ui'
 import { cn } from '@/lib/utils'
+
+// Il parser Markdown serve solo alla prima risposta, non all'avvio dell'app.
+const Markdown = dynamic(() => import('@/components/ui/Markdown').then((mod) => mod.Markdown), {
+  loading: () => <Spinner size="sm" />,
+})
 
 type ChatMessage = { role: 'user' | 'assistant'; text: string }
 
@@ -194,7 +199,7 @@ export function AssistantChat() {
           <textarea ref={inputRef} data-autofocus aria-label="Messaggio per l’assistente" rows={2} value={input}
             onChange={(e) => setInput(e.target.value)} placeholder="Scrivi una domanda…" enterKeyHint="send"
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input) } }}
-            className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border bg-surface px-3 py-3 text-base placeholder:text-muted" />
+            className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border glass-field px-3 py-3 text-base placeholder:text-muted" />
           <Button type="submit" disabled={loading || !input.trim()} aria-label="Invia messaggio" className="size-12 shrink-0 px-0"><Send className="size-5" aria-hidden /></Button>
         </form>
       }>

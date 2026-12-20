@@ -129,27 +129,27 @@ export function BalanceStrip({ rows, currentUserId, expenses, headline, ring }: 
   return (
     <>
       {/* Alta zero: sta incollata in cima, sotto la barra di stato, senza spostare la pagina. */}
-      <div className="pointer-events-none sticky top-[env(safe-area-inset-top)] z-30 -mx-4 h-0">
+      <div className="pointer-events-none sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-30 h-0">
         <button
           ref={strip}
           type="button"
           inert
           onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
           aria-label={`Saldo: ${caption ? `${caption.toLowerCase()} ${formatEur(amount)}` : 'siete in pari'}. Torna in cima`}
-          className="pointer-events-auto relative flex w-full items-center gap-4 px-5 py-2 text-left [&[inert]]:pointer-events-none"
+          className="pointer-events-auto relative flex min-h-12 w-full items-center gap-4 rounded-full px-5 py-2 text-left [&[inert]]:pointer-events-none"
         >
           <span
             aria-hidden
-            className="absolute inset-0 border-b border-border bg-background/95 backdrop-blur-md opacity-[var(--strip,0)] motion-reduce:transition-opacity"
+            className="absolute inset-0 glass rounded-full opacity-[var(--strip,0)] motion-reduce:transition-opacity"
           />
-          <span aria-hidden className="relative flex shrink-0 flex-col">
+          <span aria-hidden className="relative flex min-w-0 max-w-[70%] flex-col">
             <span ref={target} className="self-start opacity-[var(--strip-bar,0)] motion-reduce:transition-opacity">
               {net === 0
                 ? <span className="font-display text-sm font-semibold">Siete in pari</span>
                 : <AmountDisplay value={amount} className="text-lg leading-tight" />}
             </span>
             {caption && (
-              <span className="text-[11px] font-medium leading-tight text-muted opacity-[var(--strip,0)] motion-reduce:transition-opacity">
+              <span className="truncate text-[11px] font-medium leading-tight text-muted opacity-[var(--strip,0)] motion-reduce:transition-opacity">
                 {caption}
               </span>
             )}
@@ -158,7 +158,7 @@ export function BalanceStrip({ rows, currentUserId, expenses, headline, ring }: 
           <span
             ref={bar}
             aria-hidden
-            className="relative h-2 min-w-0 flex-1 bg-surface-sunken opacity-[var(--strip-bar,0)] motion-reduce:transition-opacity"
+            className="relative h-2 overflow-hidden rounded-full min-w-0 flex-1 bg-surface-sunken opacity-[var(--strip-bar,0)] motion-reduce:transition-opacity"
           >
             {arcs.map((arc) => (
               <span

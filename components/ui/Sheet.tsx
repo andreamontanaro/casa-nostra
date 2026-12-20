@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { shouldDismissSheet } from '@/lib/sheet-drag'
 import { cn } from '@/lib/utils'
 
 /**
@@ -48,22 +49,74 @@ export function Sheet({
 }: SheetProps) {
   const isFull = size === 'full'
   const contentRef = useRef<HTMLDivElement>(null)
+  const gesture = useRef<{
+    pointer: number
+    start: number
+    sample: number
+    time: number
+    height: number
+  } | null>(null)
   const focusTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(focusTimer.current), [])
+
+  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const sheet = contentRef.current
+    if (!sheet || !open || !event.isPrimary || event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    window.clearTimeout(focusTimer.current)
+    gesture.current = {
+      pointer: event.pointerId, start: event.clientY, sample: event.clientY,
+      time: event.timeStamp, height: sheet.offsetHeight,
+    }
+    sheet.style.removeProperty('--drag-y')
+    sheet.setAttribute('data-dragging', '')
+  }
+
+  function moveDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = gesture.current
+    if (!drag || drag.pointer !== event.pointerId) return
+    const distance = Math.max(0, event.clientY - drag.start)
+    contentRef.current?.style.setProperty('--drag-y', distance + 'px')
+    if (event.timeStamp - drag.time > 80) {
+      drag.sample = event.clientY
+      drag.time = event.timeStamp
+    }
+  }
+
+  function endDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = gesture.current
+    if (!drag || drag.pointer !== event.pointerId) return
+    gesture.current = null
+    const sheet = contentRef.current
+    if (!sheet) return
+    // Se il padre impedisce la chiusura (es. salvataggio), il foglio
+    // torna da solo a zero come per un gesto annullato.
+    sheet.removeAttribute('data-dragging')
+    if (event.type === 'pointerup' && shouldDismissSheet(
+      event.clientY - drag.start, drag.height, event.clientY - drag.sample, event.timeStamp - drag.time,
+    )) onOpenChange(false)
+    requestAnimationFrame(() => {
+      if (!gesture.current && sheet.dataset.state === 'open') sheet.style.removeProperty('--drag-y')
+    })
+  }
 
   function handleOpenAutoFocus(event: Event) {
     // Il fuoco entra subito nella sheet — serve a lettori di schermo e al giro
     // di Tab — ma sul contenitore, che non apre nessuna tastiera. Il campo vero
     // lo mettiamo a fuoco quando la sheet ha finito di salire.
     event.preventDefault()
+    gesture.current = null
+    contentRef.current?.removeAttribute('data-dragging')
+    contentRef.current?.style.removeProperty('--drag-y')
     contentRef.current?.focus({ preventScroll: true })
 
     window.clearTimeout(focusTimer.current)
     focusTimer.current = window.setTimeout(() => {
       const field = contentRef.current?.querySelector<HTMLElement>(AUTOFOCUS_SELECTOR)
-      field?.focus({ preventScroll: true })
-    }, OPEN_FOCUS_DELAY)
+      if (document.activeElement === contentRef.current) field?.focus({ preventScroll: true })
+    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : OPEN_FOCUS_DELAY)
   }
 
   function handleCloseAutoFocus() {
@@ -75,7 +128,7 @@ export function Sheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
           className={cn(
-            'fixed inset-0 z-50 bg-black/50 backdrop-blur-sm',
+            'fixed inset-0 z-50 bg-black/35',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
           )}
@@ -91,25 +144,30 @@ export function Sheet({
             // diverse — vedi lib/keyboard.ts — perché quando iOS spinge su la
             // pagina da sé il fondo è già a posto ma l'altezza no, e la testa
             // della sheet (intestazione e primi campi) finirebbe fuori schermo.
-            'fixed inset-x-0 bottom-[var(--keyboard-inset)] z-50 mx-auto flex max-w-xl flex-col',
-            'rounded-t-[28px] border-t border-border/60 bg-surface shadow-dialog',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out',
-            'data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom',
+            'bottom-sheet fixed left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] bottom-[var(--keyboard-inset)] z-50 mx-auto flex max-w-xl flex-col',
+            'rounded-t-[2rem] overflow-hidden glass-sheet',
+            'data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
             'duration-300',
-            isFull
-              ? 'h-[calc(100svh-0.75rem-var(--keyboard-height))]'
-              : 'max-h-[calc(92svh-var(--keyboard-height))]',
+            isFull && 'h-[calc(100dvh-0.75rem-var(--keyboard-height))]',
             className,
           )}
         >
           {/* Header sticky: drag handle + titolo + chiudi */}
-          <div className="relative shrink-0 rounded-t-[28px] bg-surface">
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="h-1.5 w-12 rounded-full bg-border-strong" />
+          <div className="relative shrink-0 min-h-16">
+            <div
+              aria-hidden
+              className="sheet-handle absolute inset-x-0 top-0 mx-auto flex h-11 w-28 touch-none cursor-grab select-none justify-center pt-3 active:cursor-grabbing"
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+            >
+              <div className="pointer-events-none h-1.5 w-11 rounded-full bg-muted/55 transition-colors" />
             </div>
 
             {(title || description) && (
-              <div className="pl-5 pr-16 pt-1 pb-3">
+              <div className="pl-5 pr-16 pt-6 pb-3">
                 {title && (
                   <DialogPrimitive.Title className="text-title font-semibold text-foreground">
                     {title}
@@ -125,7 +183,7 @@ export function Sheet({
 
             <DialogPrimitive.Close
               aria-label="Chiudi"
-              className="absolute right-3 top-3 z-20 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground active:scale-95 transition-[background-color,transform]"
+              className="glass-control absolute right-3 top-3 z-20 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground active:scale-95 transition-[background-color,transform]"
             >
               <X className="size-5" />
             </DialogPrimitive.Close>
@@ -134,7 +192,7 @@ export function Sheet({
           {/* Corpo scrollabile */}
           <div
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto px-1',
+              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1',
               !footer && 'pb-[var(--safe-bottom)]',
             )}
           >
@@ -143,7 +201,7 @@ export function Sheet({
 
           {/* Footer sticky opzionale */}
           {footer && (
-            <div className="shrink-0 border-t border-border bg-surface px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom))]">
+            <div className="shrink-0 border-t border-border/60 px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom))]">
               {footer}
             </div>
           )}

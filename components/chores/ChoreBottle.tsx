@@ -121,7 +121,7 @@ export function ChoreBottle({ name, notches, onEntryTap, onHintTap, onAdd, addLa
 
   return (
     <figure className="mx-auto flex w-full min-w-0 max-w-52 flex-col items-stretch">
-      <figcaption className="mb-2 text-center font-display text-2xl font-semibold text-foreground">
+      <figcaption className="mb-2 truncate text-center font-display text-2xl font-semibold text-foreground">
         {name}
       </figcaption>
 
@@ -140,7 +140,7 @@ export function ChoreBottle({ name, notches, onEntryTap, onHintTap, onAdd, addLa
         >
           <path
             d="M38 12 V22 C38 36 0 32 0 50 V60 H100 V50 C100 32 62 36 62 22 V12 Z"
-            className="fill-surface"
+            className="bottle-shoulder"
           />
           {/* Il getto che versa una faccenda nuova: esce da sotto il tappo. */}
           <rect data-liquid="neck-stream" width={0} height={0} />
@@ -165,7 +165,7 @@ export function ChoreBottle({ name, notches, onEntryTap, onHintTap, onAdd, addLa
 
         <div
           data-liquid="body"
-          className="relative overflow-hidden rounded-b-[28px] border-2 border-t-0 border-border-strong bg-surface"
+          className="relative overflow-hidden rounded-b-[28px] border-2 border-t-0 border-border-strong bottle-glass"
         >
           <svg
             data-liquid="svg"

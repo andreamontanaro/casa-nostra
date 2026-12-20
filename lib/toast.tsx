@@ -10,12 +10,13 @@ export function Toaster() {
       position="top-center"
       richColors
       closeButton
-      offset={16}
+      offset={{ top: 'calc(env(safe-area-inset-top) + 1rem)' }}
+      mobileOffset={{ top: 'calc(env(safe-area-inset-top) + 1rem)' }}
       duration={3500}
       toastOptions={{
         classNames: {
           toast:
-            'rounded-2xl border border-border bg-surface text-foreground shadow-card backdrop-blur',
+            'glass rounded-3xl text-foreground',
           title: 'text-sm font-medium',
           description: 'text-xs text-muted',
           actionButton: 'rounded-lg',

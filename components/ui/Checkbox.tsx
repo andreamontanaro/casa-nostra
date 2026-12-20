@@ -16,7 +16,7 @@ export function Checkbox({ ref, className, ...props }: CheckboxProps) {
         ref={ref}
         type="checkbox"
         className={cn(
-          'peer size-[22px] shrink-0 cursor-pointer appearance-none rounded-md border-2 border-border-strong bg-surface',
+          'peer size-[22px] shrink-0 cursor-pointer glass-icon appearance-none rounded-lg border-2 border-border-strong bg-surface',
           'transition-colors',
           'checked:border-accent checked:bg-accent',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background',

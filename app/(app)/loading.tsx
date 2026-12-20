@@ -29,8 +29,8 @@ export default function HomeLoading() {
           {/* Azioni rapide: quattro cerchi con l'etichetta sotto. */}
           <div className="mt-2 grid grid-cols-4 gap-1">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex min-h-[4.75rem] flex-col items-center gap-1.5 pt-1">
-                <Skeleton className="size-11 rounded-full" />
+              <div key={i} className="flex min-h-[4.75rem] flex-col items-center gap-2 pt-1">
+                <Skeleton className="size-12 rounded-full" />
                 <Skeleton className="h-3 w-14 rounded-md" />
               </div>
             ))}

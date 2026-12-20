@@ -3,16 +3,13 @@ import { cn } from '@/lib/utils'
 type CardTone = 'default' | 'raised' | 'sunken'
 
 const toneClass: Record<CardTone, string> = {
-  default: 'bg-surface',
-  raised: 'bg-surface-raised',
-  sunken: 'bg-surface-sunken',
+  default: 'glass-card',
+  raised: 'glass-card bg-surface-raised/80',
+  sunken: 'glass-track',
 }
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
-  // Superficie della card. `raised`/`sunken` sostituiscono i vari
-  // `bg-surface/86 backdrop-blur` sparsi: le card ora sono opache.
-  // Dentro un foglio o un dialogo, che sono già `bg-surface`, serve `raised`.
   tone?: CardTone
 }
 
@@ -27,8 +24,6 @@ export function Card({
     <div
       ref={ref}
       className={cn(
-        // Pulita, come i pannelli della home (dal 30 ottobre 2026): niente
-        // bordo né ombra, si stacca dallo sfondo solo con la superficie.
         'rounded-3xl',
         toneClass[tone],
         className,

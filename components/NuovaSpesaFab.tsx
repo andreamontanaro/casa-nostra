@@ -51,9 +51,9 @@ export function NuovaSpesaFab({
         transition={{ ...springSnappy, delay: 0.1 }}
         whileTap={{ scale: 0.92 }}
         className={cn(
-          'fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] app-fab z-30 hide-on-keyboard',
+          'fixed app-fab z-30 hide-on-keyboard',
           'flex size-14 items-center justify-center rounded-full',
-          'bg-accent text-accent-foreground shadow-fab',
+          'bg-accent text-accent-foreground',
         )}
       >
         <Plus className="size-6" strokeWidth={2.5} />

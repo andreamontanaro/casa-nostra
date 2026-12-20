@@ -86,7 +86,7 @@ L'applicazione definisce rotte pubbliche e rotte private.
 * `/api/energia` → `app/api/energia/route.ts`: Potenza istantanea e consumi da Fastweb Power Control per la schermata Energia (richiede sessione; legge e scrive la sessione MyFastweb con il service role, vedi `04-api-surface.md`).
 * `/api/telegram/webhook` → `app/api/telegram/webhook/route.ts`: Riceve gli update del bot Telegram; si autentica con il secret condiviso, non con la sessione.
 * `/api/cron/abbonamenti` → `app/api/cron/abbonamenti/route.ts`: Sveglia oraria degli abbonamenti, chiamata da `pg_cron` di Supabase; si autentica con `CRON_SECRET`, non con la sessione (vedi `04-api-surface.md`).
-* `/condividi` → `app/condividi/route.ts`: `action` del `share_target` del manifest. Di norma il POST con la foto non arriva mai qui: lo intercetta il service worker `public/sw.js` (scope `/condividi`), che parcheggia il file nella Cache Storage e manda a `/lista?condiviso=1`. La Route Handler risponde solo quando il worker non è ancora attivo, rimandando alla lista con un messaggio (`?condiviso=non-pronto`).
+* `/condividi` → `app/condividi/route.ts`: `action` del `share_target` del manifest. Di norma il POST con la foto non arriva mai qui: lo intercetta il service worker `public/sw.js` (scope `/` in produzione), che parcheggia il file nella Cache Storage e manda a `/lista?condiviso=1`. La Route Handler risponde solo quando il worker non è ancora attivo, rimandando alla lista con un messaggio (`?condiviso=non-pronto`).
 
 ### Rotte Pubbliche
 * `/landing` → `app/landing/page.tsx`: Vetrina del servizio ed esposizione delle feature.

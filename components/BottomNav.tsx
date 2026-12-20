@@ -20,47 +20,28 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Accesso rapido"
-      className={cn(
-        // Nascosta mentre si scrive: sotto la tastiera è invisibile su iOS e
-        // su Android ruberebbe 4rem al form (vedi .hide-on-keyboard).
-        'fixed bottom-0 inset-x-0 z-40 border-t border-border hide-on-keyboard lg:hidden',
-        'bg-surface/95 backdrop-blur-md',
-        'pb-[env(safe-area-inset-bottom)]',
-        'shadow-nav',
-      )}
+      className="dock glass fixed inset-x-0 z-40 mx-auto rounded-full hide-on-keyboard lg:hidden"
     >
-      <ul className="mx-auto flex h-16 w-full max-w-lg px-2">
+      <ul className="mx-auto flex h-16 w-full p-1.5">
         {BOTTOM_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = href === activeHref
           return (
-            <li key={href} className="relative flex-1">
+            <li key={href} className="relative min-w-0 flex-1">
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-full flex-col items-center justify-center gap-1 text-xs font-medium',
-                  'transition-colors duration-200',
-                  active ? 'text-foreground' : 'text-muted',
+                  'relative flex h-full flex-col items-center justify-center gap-1 rounded-full font-semibold leading-none focus-visible:outline-offset-0',
+                  'transition-[color,scale] duration-200',
+                  active ? 'text-accent-soft' : 'text-foreground',
                 )}
               >
-                {/* Active indicator M3: pillola dietro la sola icona */}
-                <span className="relative flex h-8 w-14 items-center justify-center">
-                  {active && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      transition={springLayout}
-                      className="absolute inset-0 rounded-full bg-accent-muted"
-                    />
-                  )}
-                  <motion.span
-                    animate={{ scale: active ? 1.05 : 1 }}
-                    transition={springSnappy}
-                    className={cn('relative', active ? 'text-accent-soft' : 'text-muted')}
-                  >
-                    <Icon className="size-5" strokeWidth={active ? 2.4 : 1.8} />
-                  </motion.span>
-                </span>
-                {BOTTOM_NAV_LABELS[href] ?? label}
+                {active && <motion.span aria-hidden layoutId="nav-pill" transition={springLayout}
+                  className="glass-lens absolute inset-0 rounded-full" />}
+                <motion.span className="relative" animate={{ scale: active ? 1.06 : 1 }} transition={springSnappy}>
+                  <Icon aria-hidden className="size-[1.35rem]" strokeWidth={active ? 2.45 : 1.85} />
+                </motion.span>
+                <span className="relative">{BOTTOM_NAV_LABELS[href] ?? label}</span>
               </Link>
             </li>
           )

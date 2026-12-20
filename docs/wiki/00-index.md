@@ -36,5 +36,5 @@ Seleziona una sezione per approfondire i dettagli tecnici:
 * **[05. Accesso ai Dati](05-data-access.md)**: Integrazione client Supabase (Browser/Server), query e viste SQL di calcolo saldo (`v_user_open_balance`), funzioni transazionali Postgres.
 * **[06. Configurazione ed Environment](06-configuration.md)**: Variabili d'ambiente, configurazioni locali e limiti applicativi (dimensioni file, MIME accettati).
 * **[07. Integrazioni Esterne](07-integrations.md)**: Servizi di terze parti (Supabase Auth/Database/Storage, Google Gemini API via `@google/genai`, Bot API di Telegram, Fastweb Power Control via MyFastweb).
-* **[08. Design System e Pattern di UI](08-patterns.md)**: Implementazione di Material Design 3, Tailwind CSS v4, Safe Area mobile e pattern interattivi (optimistic UI, transizioni di pagina).
+* **[08. Design System e Pattern di UI](08-patterns.md)**: Liquid Glass, Tailwind CSS v4, Safe Area mobile e pattern interattivi (optimistic UI, transizioni di pagina).
 * **[09. Decisioni Architetturali](09-decisions.md)**: Logica e motivazioni dietro alle scelte tecnologiche ed architetturali principali (Next.js 16, RLS, calcolo saldo sul DB, ecc.).

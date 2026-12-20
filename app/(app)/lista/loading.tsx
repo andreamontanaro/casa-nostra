@@ -64,7 +64,7 @@ export default function ListaLoading() {
       </header>
 
       {/* Barra rapida: campo e bottone "+" hanno l'altezza di quelli veri. */}
-      <div className="flex items-center gap-2 rounded-3xl bg-surface p-2">
+      <div className="flex items-center gap-2 rounded-full glass-card p-2">
         <div className="flex min-h-12 flex-1 items-center px-3">
           <Skeleton className="h-4 w-44 rounded-md" />
         </div>
@@ -97,7 +97,7 @@ export default function ListaLoading() {
       </div>
 
       {/* "Comprati di recente": chiuso, come lo trova chi apre la pagina. */}
-      <div className="rounded-3xl bg-surface p-4">
+      <div className="rounded-3xl glass-card p-4">
         <div className="flex min-h-11 items-center">
           <Skeleton className="h-4 w-56 rounded-md" />
         </div>
