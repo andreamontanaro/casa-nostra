@@ -50,6 +50,8 @@ CREATE TABLE public.profiles (
   higher_income    boolean NOT NULL DEFAULT false,
   telegram_user_id bigint UNIQUE,
   works_from_home  boolean NOT NULL DEFAULT false,
+  color            text CONSTRAINT profiles_color_known
+                     CHECK (color IN ('menta', 'lavanda', 'oceano', 'lampone', 'ambra')),
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now()
 );
@@ -75,6 +77,14 @@ COMMENT ON COLUMN public.profiles.works_from_home IS
 CREATE UNIQUE INDEX profiles_only_one_works_from_home
   ON public.profiles ((true))
   WHERE works_from_home = true;
+
+COMMENT ON COLUMN public.profiles.color IS
+  'Colore della persona nell''app (elenco in lib/theme.ts). NULL = non ancora scelto. Diverso tra i due profili.';
+
+-- Vincolo: i due profili non hanno mai lo stesso colore
+CREATE UNIQUE INDEX profiles_color_unique
+  ON public.profiles (color)
+  WHERE color IS NOT NULL;
 
 
 -- ============================================================

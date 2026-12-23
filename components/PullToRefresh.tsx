@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { motion } from 'motion/react'
 import { RefreshCw } from 'lucide-react'
 
 const THRESHOLD = 70
@@ -26,8 +25,12 @@ function isInsideHorizontalScroller(target: EventTarget | null): boolean {
  * tempo fisso. I listener si registrano una volta sola: la distanza del gesto
  * vive nella chiusura dell'effetto, non nelle sue dipendenze — prima ogni
  * fotogramma del trascinamento li staccava e riattaccava tutti e quattro.
+ *
+ * Si muove solo l'indicatore, non la pagina: spostarla con un `transform`
+ * porterebbe via con sé tutto ciò che è `fixed` (saldo, fascia, +). Su iOS la
+ * pagina segue già il dito da sola, con il suo rimbalzo.
  */
-export function PullToRefresh({ children }: { children: React.ReactNode }) {
+export function PullToRefresh() {
   const router = useRouter()
   const [pull, setPull] = useState(0)
   const [refreshing, startRefresh] = useTransition()
@@ -42,9 +45,9 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     function onTouchStart(e: TouchEvent) {
       startY = null
       if (window.scrollY > 0 || !navigator.onLine || e.touches.length !== 1) return
-      // Con una sheet o un dialog aperti il gesto è loro (scorrere, chiudere):
-      // la pagina sotto non deve muoversi né ricaricarsi.
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      // Con una sheet o un dialog aperti il gesto è loro (scorrere, chiudere),
+      // e una schermata `fixed` a tutta altezza scorre per conto suo.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [data-full-screen]')) return
       // Se il tocco parte dentro uno scroller orizzontale (es. chip filtri),
       // non intercettare: lasciamo che il browser gestisca lo scroll laterale.
       if (isInsideHorizontalScroller(e.target)) return
@@ -82,38 +85,18 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
   }, [router])
 
   const progress = refreshing ? 1 : Math.min(1, pull / THRESHOLD)
-  const showIndicator = pull > 4 || refreshing
   const offset = refreshing ? THRESHOLD : pull
-
+  if (pull <= 4 && !refreshing) return null
   return (
-    <>
-      {showIndicator && (
-        // Parte da sotto la barra di stato, non dal bordo dello schermo:
-        // dietro la tacca non si vedrebbe.
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center"
-          style={{ paddingTop: `calc(env(safe-area-inset-top) + 0.5rem + ${offset * 0.5}px)` }}
-        >
-          <motion.div
-            initial={false}
-            animate={{ scale: 0.6 + progress * 0.4, opacity: 0.4 + progress * 0.6 }}
-            className="flex h-9 w-9 items-center justify-center rounded-full glass"
-          >
-            <RefreshCw
-              className={refreshing ? 'size-4 animate-spin text-accent' : 'size-4 text-muted'}
-              style={!refreshing ? { transform: `rotate(${progress * 270}deg)` } : undefined}
-              strokeWidth={2.5}
-            />
-          </motion.div>
-        </div>
-      )}
-      <motion.div
-        animate={{ y: refreshing ? 24 : pull * 0.4 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-      >
-        {children}
-      </motion.div>
-    </>
+    // Parte da sotto la barra di stato, non dal bordo dello schermo: dietro la
+    // tacca non si vedrebbe.
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center"
+      style={{ paddingTop: `calc(env(safe-area-inset-top) + 0.5rem + ${offset * 0.5}px)` }}>
+      <div className="flex size-10 items-center justify-center rounded-full bg-surface text-accent shadow-fab"
+        style={{ opacity: 0.4 + progress * 0.6, transform: `scale(${0.6 + progress * 0.4})` }}>
+        <RefreshCw className={refreshing ? 'size-4.5 animate-spin' : 'size-4.5'} strokeWidth={2.5}
+          style={refreshing ? undefined : { transform: `rotate(${progress * 270}deg)` }} />
+      </div>
+    </div>
   )
 }

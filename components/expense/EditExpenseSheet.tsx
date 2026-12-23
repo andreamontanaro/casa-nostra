@@ -2,21 +2,30 @@
 
 import { useState } from 'react'
 import { Pencil } from 'lucide-react'
-import { Sheet } from '@/components/ui/Sheet'
-import { Button } from '@/components/ui/Button'
 import { EditExpenseForm } from '@/app/(app)/spese/[id]/EditExpenseForm'
+import { Button } from '@/components/ui/Button'
+import { Sheet } from '@/components/ui/Sheet'
 import type { Tables } from '@/types/database'
 
-export function EditExpenseSheet({ expense, profiles, currentUserId, attachmentCount, returnHref }: {
-  expense: Tables<'expenses'>; profiles: Tables<'profiles'>[]; currentUserId: string; attachmentCount: number; returnHref?: string
+/** La fascia in fondo al dettaglio di una spesa aperta, e il foglio che apre. */
+export function EditExpenseSheet(props: {
+  expense: Tables<'expenses'>
+  profiles: Tables<'profiles'>[]
+  currentUserId: string
+  attachmentCount: number
+  returnHref?: string
+  /** Il saldo di chi guarda senza questa spesa. */
+  net: number | null
 }) {
   const [open, setOpen] = useState(false)
-  if (expense.settlement_id) return <p className="px-5 py-4 text-sm text-muted">Questa spesa è saldata e resta nello storico in sola lettura.</p>
-  return <div className="px-4 py-5">
-    <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}><Pencil className="size-4" aria-hidden />Modifica spesa</Button>
-    <Sheet open={open} onOpenChange={setOpen} title="Modifica spesa" size="full">
-      <EditExpenseForm expense={expense} profiles={profiles} currentUserId={currentUserId} attachmentCount={attachmentCount}
-        returnHref={returnHref} onSaved={() => setOpen(false)} />
-    </Sheet>
-  </div>
+  return (
+    <>
+      <div className="action-strip hide-on-keyboard">
+        <Button size="lg" className="flex w-full" onClick={() => setOpen(true)}><Pencil className="size-5" aria-hidden />Modifica</Button>
+      </div>
+      <Sheet open={open} onOpenChange={setOpen} title="Modifica spesa" size="full">
+        <EditExpenseForm {...props} onSaved={() => setOpen(false)} />
+      </Sheet>
+    </>
+  )
 }

@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { loadTs } from './load-ts.mjs'
-const { ACCENTS, DEFAULT_ACCENT, isAccent } = await loadTs('../lib/theme.ts')
+const { ACCENTS, DEFAULT_ACCENT, THEME_COLOR_DARK, THEME_COLOR_LIGHT, isAccent, personColors } = await loadTs('../lib/theme.ts')
 
-const css = await readFile(new URL('../app/globals.css', import.meta.url), 'utf8')
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+const css = await read('app/globals.css')
 
 /** Le dichiarazioni `--nome: valore;` del primo blocco che apre con `selector {`. */
 function block(selector) {
@@ -13,16 +14,21 @@ function block(selector) {
   const body = css.slice(start + selector.length + 2, css.indexOf('}', start))
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]))
 }
+const root = block(':root')
+const palette = (id) => block(`[data-accent="${id}"]`)
 
-function palette(id) {
-  return id === DEFAULT_ACCENT ? block(':root') : block(`:root:where([data-accent="${id}"])`)
+/** Le due varianti con gli stessi nomi: `v('accent')` è `--accent` o `--dk-accent`. */
+const themes = (vars) => [['chiaro', '--'], ['scuro', '--dk-']].map(([label, prefix]) =>
+  [label, (name) => vars[prefix + name] ?? root[prefix + name] ?? vars['--' + name] ?? root['--' + name]])
+
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+/** Come `color-mix(in srgb, a, b p%)`. */
+const mix = (a, b, p) => {
+  const [x, y] = [channels(a), channels(b)]
+  return '#' + x.map((v, i) => Math.round(v + ((y[i] - v) * p) / 100).toString(16).padStart(2, '0')).join('')
 }
-
-const VARS = ['accent', 'accent-foreground', 'accent-muted', 'accent-soft', 'shadow-fab']
-
 function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  const [r, g, b] = channels(hex).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 function contrast(a, b) {
@@ -30,7 +36,10 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-test('la menta è l’accento di base e gli id sono tutti diversi', () => {
+/** L'inchiostro scritto sul tono medio, uguale nei due temi. */
+const MID_INK = '#15211c'
+
+test('la menta è il colore di base e gli id sono tutti diversi', () => {
   assert.equal(ACCENTS[0].id, DEFAULT_ACCENT)
   assert.equal(new Set(ACCENTS.map((a) => a.id)).size, ACCENTS.length)
   assert.equal(ACCENTS.length, 5)
@@ -39,63 +48,86 @@ test('la menta è l’accento di base e gli id sono tutti diversi', () => {
   assert.ok(!isAccent(null))
 })
 
-test('ogni accento ha la palette completa, chiara e scura, in globals.css', () => {
+test('ogni colore ha la palette completa, chiara e scura, valida su qualunque elemento', () => {
+  const light = ['accent', 'accent-foreground', 'accent-mid', 'accent-muted', 'accent-soft', 'hero', 'hero-muted', 'hero-bar', 'hero-stripe']
+  const dark = light.filter((name) => name !== 'hero-bar' && name !== 'hero-stripe')
   for (const { id } of ACCENTS) {
     const vars = palette(id)
     assert.ok(vars, `manca il blocco CSS di ${id}`)
-    for (const name of VARS) {
-      assert.ok(vars['--' + name], `${id}: manca --${name}`)
-      assert.ok(vars['--dk-' + name], `${id}: manca --dk-${name}`)
+    for (const name of light) assert.ok(vars['--' + name], `${id}: manca --${name}`)
+    for (const name of dark) assert.ok(vars['--dk-' + name], `${id}: manca --dk-${name}`)
+  }
+  // Prima di ogni scelta :root ha i valori della menta: devono restare gli stessi.
+  for (const [name, value] of Object.entries(palette(DEFAULT_ACCENT))) assert.equal(root[name], value, name)
+})
+
+test('i toni in lib/theme.ts e lo sfondo della barra di sistema sono quelli veri', () => {
+  for (const { id, light, dark } of ACCENTS) {
+    assert.equal(palette(id)['--accent'], light, `${id} chiaro`)
+    assert.equal(palette(id)['--dk-accent'], dark, `${id} scuro`)
+  }
+  assert.equal(root['--background'], THEME_COLOR_LIGHT)
+  assert.equal(root['--dk-background'], THEME_COLOR_DARK)
+})
+
+test('i testi reggono il contrasto AA con ogni colore, in chiaro e in scuro', () => {
+  for (const { id } of ACCENTS) {
+    for (const [theme, v] of themes(palette(id))) {
+      const at = (what, a, b, min = 4.5) => assert.ok(contrast(a, b) >= min, `${id} ${theme}: ${what} (${contrast(a, b).toFixed(2)})`)
+      at('pieno sullo sfondo', v('accent'), v('background'))
+      at('pieno sulle superfici', v('accent'), v('surface'))
+      at('testo sul pieno', v('accent-foreground'), v('accent'))
+      at('testo sul contenitore', v('accent-soft'), v('accent-muted'))
+      at('testo sul contenitore, su superficie alzata', v('accent-soft'), v('surface-raised'))
+      at('bianco sulla fascia del saldo', '#ffffff', v('hero'), 7)
+      at('testo secondario sulla fascia del saldo', v('hero-muted'), v('hero'))
+      at('iniziale nel cerchio sulla fascia', v('hero'), v('hero-bar'))
+      // Bottiglie e blocchi dell'altra persona.
+      at('testo sul tono medio', MID_INK, v('accent-mid'))
+      at('testo sulla tacca bonus', v('accent-soft'), mix(v('accent-muted'), v('accent-mid'), 30))
     }
   }
 })
 
-test('i campioni del selettore sono i colori veri dell’accento', () => {
-  for (const { id, light, dark } of ACCENTS) {
-    const vars = palette(id)
-    assert.equal(vars['--accent'], light, `${id} chiaro`)
-    assert.equal(vars['--dk-accent'], dark, `${id} scuro`)
+test('i neutri e l’attenzione reggono il contrasto AA', () => {
+  for (const [theme, v] of themes({})) {
+    const at = (what, a, b, min = 4.5) => assert.ok(contrast(a, b) >= min, `${theme}: ${what} (${contrast(a, b).toFixed(2)})`)
+    for (const ground of ['background', 'surface', 'surface-raised']) {
+      at(`testo su ${ground}`, v('foreground'), v(ground), 7)
+      at(`testo secondario su ${ground}`, v('muted'), v(ground))
+    }
+    at('attenzione sullo sfondo', v('warning'), v('background'))
+    at('attenzione sulle superfici', v('warning'), v('surface'))
+    at('testo sul contenitore di attenzione', v('warning-soft'), v('warning-muted'))
+    at('bordi dei controlli', v('border-strong'), v('surface'), 3)
   }
 })
 
-/** Le variabili del tema con l'accento attivo: il suo blocco sopra :root. */
-function resolved(id) {
-  return { ...block(':root'), ...palette(id) }
-}
-
-test('la barra di sistema ha lo sfondo vero dell’accento', () => {
-  for (const { id, bgLight, bgDark } of ACCENTS) {
-    const v = resolved(id)
-    assert.equal(v['--background'], bgLight, `${id} chiaro`)
-    assert.equal(v['--dk-background'], bgDark, `${id} scuro`)
+test('i colori ammessi dal database sono quelli dell’app', async () => {
+  const ids = ACCENTS.map((a) => a.id).sort()
+  for (const path of ['docs/migrations/2026-12-23_colore_persona.sql', 'docs/casa_nostra_schema.sql']) {
+    const list = (await read(path)).match(/CHECK \(color IN \(([^)]+)\)\)/)
+    assert.ok(list, `${path}: manca il vincolo su color`)
+    assert.deepEqual(list[1].match(/\w+/g).sort(), ids, path)
   }
 })
 
-test('lo sfondo tinto è tenue e il vetro di header e barra combacia', () => {
-  const hex = (rgb) => '#' + rgb.match(/rgb\((\d+) (\d+) (\d+) \//).slice(1).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
-  for (const { id } of ACCENTS) {
-    const v = resolved(id)
-    assert.equal(hex(v['--glass-bg']), v['--background'], `${id}: vetro chiaro`)
-    assert.equal(hex(v['--dk-glass-bg']), v['--dk-background'], `${id}: vetro scuro`)
-    // Tenue: lo sfondo chiaro resta quasi bianco, quello scuro quasi nero.
-    assert.ok(luminance(v['--background']) > 0.85, `${id}: sfondo chiaro troppo carico`)
-    assert.ok(luminance(v['--dk-background']) < 0.015, `${id}: sfondo scuro troppo chiaro`)
-  }
+const andrea = { id: 'b-andrea', higher_income: true }
+const fede = { id: 'a-fede', higher_income: false }
+
+test('chi non ha scelto ha il colore del suo posto, uguale sui due telefoni', () => {
+  const expected = { 'b-andrea': 'menta', 'a-fede': 'lavanda' }
+  assert.deepEqual(personColors([andrea, fede]), expected)
+  assert.deepEqual(personColors([fede, andrea]), expected)
+  // Senza la colonna (migrazione non applicata) il campo non c'è proprio.
+  assert.deepEqual(personColors([{ ...fede, color: null }, andrea]), expected)
 })
 
-test('ogni accento regge il contrasto AA sul proprio sfondo, chiaro e scuro', () => {
-  for (const { id } of ACCENTS) {
-    const v = resolved(id)
-    assert.ok(contrast(v['--accent'], v['--background']) >= 4.5, `${id}: primario sullo sfondo`)
-    assert.ok(contrast(v['--accent'], v['--surface-raised']) >= 4.5, `${id}: primario su superficie`)
-    assert.ok(contrast(v['--muted'], v['--background']) >= 4.5, `${id}: testo secondario sullo sfondo`)
-    assert.ok(contrast(v['--accent-foreground'], v['--accent']) >= 4.5, `${id}: testo sul primario`)
-    assert.ok(contrast(v['--accent-soft'], v['--accent-muted']) >= 4.5, `${id}: testo sul contenitore`)
-    assert.ok(contrast(v['--dk-accent'], v['--dk-background']) >= 4.5, `${id}: primario sul fondo scuro`)
-    assert.ok(contrast(v['--dk-accent'], v['--dk-surface-raised']) >= 4.5, `${id}: primario su superficie scura`)
-    assert.ok(contrast(v['--dk-muted'], v['--dk-surface-raised']) >= 4.5, `${id}: testo secondario su superficie scura`)
-    assert.ok(contrast(v['--dk-foreground'], v['--dk-surface-raised']) >= 7, `${id}: testo su superficie scura`)
-    assert.ok(contrast(v['--dk-accent-foreground'], v['--dk-accent']) >= 4.5, `${id}: testo sul primario scuro`)
-    assert.ok(contrast(v['--dk-accent-soft'], v['--dk-accent-muted']) >= 4.5, `${id}: testo sul contenitore scuro`)
-  }
+test('la scelta vince, e due persone non hanno mai lo stesso colore', () => {
+  assert.deepEqual(personColors([{ ...andrea, color: 'ambra' }, fede]), { 'b-andrea': 'ambra', 'a-fede': 'lavanda' })
+  assert.notEqual(personColors([andrea, { ...fede, color: 'menta' }])['b-andrea'], 'menta')
+  const same = personColors([{ ...andrea, color: 'oceano' }, { ...fede, color: 'oceano' }])
+  assert.equal(same['b-andrea'], 'oceano')
+  assert.notEqual(same['a-fede'], 'oceano')
+  assert.equal(personColors([{ ...andrea, color: 'fucsia' }, fede])['b-andrea'], 'menta')
 })

@@ -101,8 +101,20 @@ Questa pagina riassume le scelte tecnologiche e architetturali principali effett
 
 ## Faccende
 
-### Vista 3D a scelta, caricata solo su richiesta
-* **Contesto**: Le bottiglie in 3D (vetro, liquido come volume, rotazione col dito) richiedono WebGL e three.js, circa 150 KB compressi in più, e consumano più batteria del liquido 2D, che non ha dipendenze.
-* **Scelta**: Il 2D resta la vista di serie; il 3D si sceglie con un interruttore accanto al titolo e la scelta vale per il dispositivo → `lib/chores/bottle-view.ts`. Il componente 3D si carica con `next/dynamic` (`ssr: false`) e three.js si importa solo in `lib/chores/bottles3d/` → `app/(app)/faccende/FaccendeShell.tsx`, verificato da `tests/liquid3d.test.mjs`.
-* **Motivazione**: Chi non vuole il 3D non deve pagarlo: né in download, né in memoria, né in batteria. La scelta per dispositivo, come tema e accento, permette di tenerlo sul telefono nuovo e non su quello vecchio. La fisica (piano a volume costante, onde) sta in un modulo puro testabile con `node --test`, come per il 2D: la scena disegna, il livello lo decidono sempre le tacche piene.
+### Bottiglie ferme, senza simulazione né 3D
+* **Contesto**: Dal 1° ottobre 2026 le bottiglie avevano un liquido simulato che seguiva i sensori del telefono e, a scelta, una vista 3D con three.js. Erano un esperimento.
+* **Scelta**: Il 23 dicembre 2026, su richiesta, sono state tolte tutte e due, con three.js, i sensori e i loro test. Le bottiglie sono tacche in HTML nel colore di ognuno, attraversate dalla linea della parità → `components/chores/ChoreBottle.tsx`.
+* **Motivazione**: La domanda della schermata è «siamo allo stesso livello?», e una linea risponde meglio di un liquido che si muove. In meno: una dipendenza, un permesso da chiedere su iOS, circa 3.700 righe di fisica e disegno da mantenere.
+
+## Aspetto
+
+### Il colore di ognuno sta sul profilo
+* **Contesto**: Fino a dicembre 2026 il colore dell'app era una preferenza del dispositivo. Nello UI kit il colore dice di chi è una spesa o una faccenda, quindi i due telefoni devono essere d'accordo.
+* **Scelta**: `profiles.color`, con un vincolo sull'elenco e un indice unico → `docs/migrations/2026-12-23_colore_persona.sql`. Sul dispositivo resta solo una copia, per il primo paint.
+* **Motivazione**: Con una preferenza locale la stessa spesa sarebbe viola su un telefono e verde sull'altro. L'indice unico impedisce che i due scelgano lo stesso colore nello stesso momento, cosa che un controllo nell'app non può garantire.
+
+### Tastierino disegnato per l'importo
+* **Contesto**: La tastiera numerica del telefono copre metà schermo, è diversa fra iOS e Android e nasconde divisione e quote proprio mentre si scrive l'importo.
+* **Scelta**: Un tastierino nostro nella schermata della spesa, sopra un input vero con `inputMode="none"` → `components/expense/AmountKeypad.tsx`.
+* **Motivazione**: Quote e saldo si vedono cambiare mentre si preme, e la schermata è identica sui due sistemi. L'input vero tiene cursore, incolla, tastiera fisica e screen reader.
 

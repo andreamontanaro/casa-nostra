@@ -42,6 +42,7 @@ Rappresenta uno dei due conviventi. Estende la tabella nativa `auth.users` di Su
   * `higher_income` (`boolean`): Identifica il partner con reddito superiore.
   * `telegram_user_id` (`bigint`, UNIQUE, nullable): Id dell'account Telegram collegato al profilo. È ciò che permette al bot di riconoscere chi scrive nel gruppo; `NULL` significa account non collegato → sezione 10 dello schema.
   * `works_from_home` (`boolean`, default `false`): Il partner che lavora da casa. Dal lunedì al venerdì la sua bottiglia delle faccende ha una tacca in più, e la sua prima faccenda del giorno è un bonus che non entra nel confronto → sezione 14 dello schema. Al massimo un profilo può averlo `true` (`profiles_only_one_works_from_home`, stesso indice parziale di `higher_income`).
+  * `color` (`text`, nullable): Il colore della persona nell'app, uno dei cinque di `lib/theme.ts` (vincolo `profiles_color_known`), diverso fra i due profili (indice unico parziale `profiles_color_unique`). `NULL` = non ancora scelto: valgono menta per chi paga il 60% e lavanda per l'altra persona → `docs/migrations/2026-12-23_colore_persona.sql`.
 * **Invariante**: Al massimo **un solo utente** può avere `higher_income = true` → `docs/casa_nostra_schema.sql#L50-L53`.
 
 ### 2. Spesa (`expenses`)

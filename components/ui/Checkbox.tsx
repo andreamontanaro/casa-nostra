@@ -8,28 +8,23 @@ interface CheckboxProps
   ref?: React.Ref<HTMLInputElement>
 }
 
+/** Casella da 26 px dentro un'area da toccare più grande (52×48). */
 export function Checkbox({ ref, className, ...props }: CheckboxProps) {
   return (
-    // Wrapper 44px = touch target minimo, box visivo 22px centrato.
-    <span className="relative inline-flex size-11 shrink-0 items-center justify-center">
+    <span className="relative inline-flex h-12 w-13 shrink-0 items-center justify-center">
       <input
         ref={ref}
         type="checkbox"
         className={cn(
-          'peer size-[22px] shrink-0 cursor-pointer glass-icon appearance-none rounded-lg border-2 border-border-strong bg-surface',
-          'transition-colors',
-          'checked:border-accent checked:bg-accent',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-          'disabled:cursor-not-allowed disabled:opacity-50',
+          'peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-xl focus-visible:-outline-offset-2',
+          'disabled:cursor-not-allowed',
           className,
         )}
         {...props}
       />
-      <Check
-        className="pointer-events-none absolute left-1/2 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 text-accent-foreground opacity-0 peer-checked:opacity-100"
-        strokeWidth={3.5}
-        aria-hidden
-      />
+      <span aria-hidden className="flex size-6.5 items-center justify-center rounded-[.5625rem] border-2 border-border-strong bg-surface text-transparent transition-colors peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-foreground peer-disabled:opacity-50">
+        <Check className="size-4" strokeWidth={3.2} />
+      </span>
     </span>
   )
 }

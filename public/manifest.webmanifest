@@ -9,7 +9,7 @@
   "dir": "ltr",
   "categories": ["finance", "productivity"],
   "background_color": "#0c1d15",
-  "theme_color": "#f8f5ef",
+  "theme_color": "#f1f4f2",
   "lang": "it",
   "icons": [
     { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },

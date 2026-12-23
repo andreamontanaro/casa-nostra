@@ -16,7 +16,7 @@ interface RevealProps {
 
 /**
  * Wrapper leggero che anima l'ingresso di una sezione quando entra nel viewport.
- * Coerente con lo spring usato in BalanceCard/HomeShell. Rispetta
+ * Rispetta
  * prefers-reduced-motion via la configurazione globale di Motion.
  */
 export function Reveal({ children, className, delay = 0, as = 'section' }: RevealProps) {

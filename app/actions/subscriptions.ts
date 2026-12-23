@@ -71,6 +71,7 @@ export async function setNotifyHourAction(hour: number): Promise<SubscriptionAct
   const result = await setNotifyHour(supabase, hour)
   if (!result.ok) return { error: result.error }
   revalidatePath('/abbonamenti')
+  revalidatePath('/impostazioni')
   return { ok: true }
 }
 

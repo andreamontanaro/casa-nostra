@@ -28,10 +28,11 @@ export async function registerSettlement(
   revalidatePath('/')
   revalidatePath('/spese')
   revalidatePath('/conguaglio')
+  revalidatePath('/saldo')
 
   await notifySettlement(supabase, settlementId)
 
-  redirect('/?ok=settlement-registered')
+  redirect(settlementId ? `/conguaglio/fatto?id=${settlementId}` : '/?ok=settlement-registered')
 }
 
 /**

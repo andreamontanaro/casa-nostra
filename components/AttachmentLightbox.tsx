@@ -1,8 +1,7 @@
 'use client'
 
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Download, X } from 'lucide-react'
 
 interface AttachmentLightboxProps {
   url: string | null
@@ -10,48 +9,31 @@ interface AttachmentLightboxProps {
   onClose: () => void
 }
 
+const BUTTON = 'flex size-11 items-center justify-center rounded-full bg-black/70 text-white'
+
 export function AttachmentLightbox({ url, fileName, onClose }: AttachmentLightboxProps) {
   return (
-    <DialogPrimitive.Root
-      open={!!url}
-      onOpenChange={(o) => {
-        if (!o) onClose()
-      }}
-    >
+    <DialogPrimitive.Root open={!!url} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay
-          className={cn(
-            'fixed inset-0 z-50 bg-black/80 backdrop-blur-sm',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out',
-            'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
-          )}
-        />
-        <DialogPrimitive.Content
-          className={cn(
-            'fixed inset-0 z-50 flex items-center justify-center p-4',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out',
-            'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
-            'data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95',
-            'duration-200 focus:outline-none',
-          )}
-        >
-          <DialogPrimitive.Title className="sr-only">
-            {fileName ?? 'Anteprima allegato'}
-          </DialogPrimitive.Title>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/85 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0" />
+        <DialogPrimitive.Content aria-describedby={undefined}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 duration-200 focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0">
+          <DialogPrimitive.Title className="sr-only">{fileName ?? 'Anteprima allegato'}</DialogPrimitive.Title>
           {url && (
+            // Le dita possono ingrandire la foto senza ingrandire l'app.
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={url}
-              alt={fileName ?? ''}
-              className="max-h-[90vh] max-w-full rounded-2xl object-contain shadow-dialog"
-            />
+            <img src={url} alt={fileName ?? ''} className="max-h-[86dvh] max-w-full rounded-xl object-contain" />
           )}
-          <DialogPrimitive.Close
-            aria-label="Chiudi"
-            className="absolute right-4 top-[calc(env(safe-area-inset-top)+1rem)] flex size-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur transition-colors hover:bg-black/70"
-          >
-            <X className="size-5" />
-          </DialogPrimitive.Close>
+          <div className="absolute top-[calc(env(safe-area-inset-top)+.75rem)] right-4 flex gap-2">
+            {url && (
+              <a href={url} download={fileName} target="_blank" rel="noopener noreferrer" aria-label="Scarica" className={BUTTON}>
+                <Download className="size-5.5" aria-hidden />
+              </a>
+            )}
+            <DialogPrimitive.Close aria-label="Chiudi" className={BUTTON}>
+              <X className="size-6" aria-hidden />
+            </DialogPrimitive.Close>
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

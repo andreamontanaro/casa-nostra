@@ -14,7 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Reveal, CtaLink, Typewriter } from './LandingReveal'
 
@@ -123,13 +123,16 @@ function InviteNote({ className }: { className?: string }) {
 export default function LandingPage() {
   return (
     <div className="min-h-svh text-foreground">
+      {/* Come nell’app: il testo che scorre non passa sotto l’ora del telefono. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-background" />
+
       {/* Header */}
-      <header className="sticky top-[max(0.75rem,env(safe-area-inset-top))] glass z-40 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-3xl rounded-full">
+      <header className="sticky top-[max(0.75rem,env(safe-area-inset-top))] z-40 bg-surface shadow-key mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-3xl rounded-card">
         <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between pl-4 pr-1.5">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-192.png" alt="" className="size-7 rounded-lg" />
-            <span className="text-base font-semibold tracking-tight">Casa Nostra</span>
+            <img src="/icon-192.png" alt="" className="size-8 rounded-[.5625rem]" />
+            <span className="font-display text-title font-bold tracking-[-.02em]">Casa Nostra</span>
           </div>
           <CtaLink href="/login" size="sm">
             Accedi
@@ -139,7 +142,7 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="mx-auto w-full max-w-3xl px-4 pt-14 pb-10 text-center sm:pt-20">
-        <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="font-display text-[2.375rem] leading-11 font-bold tracking-[-.03em] text-balance sm:text-5xl sm:leading-14">
           <span className="block">
             <Typewriter />
           </span>
@@ -163,48 +166,40 @@ export default function LandingPage() {
           <InviteNote />
         </div>
 
-        {/* Mock card del saldo */}
-        <div className="mx-auto mt-10 max-w-sm">
-          <div className="glass rounded-[2rem] p-6 text-left">
-            <p className="text-sm/none opacity-80">Saldo corrente</p>
-            <p className="mt-2 font-display text-4xl text-accent font-bold tabular-nums">128,40 €</p>
-            <p className="mt-1 text-sm opacity-90">Giulia deve a Marco</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
-              <div>
-                <p className="opacity-80">Hai anticipato</p>
-                <p className="mt-0.5 font-semibold tabular-nums">540,00 €</p>
-              </div>
-              <div>
-                <p className="opacity-80">Marco ha messo</p>
-                <p className="mt-0.5 font-semibold tabular-nums">283,20 €</p>
-              </div>
-            </div>
+        {/* Il saldo come si vede nell'app, con dati di esempio */}
+        <div className="mx-auto mt-10 max-w-sm rounded-sheet bg-hero px-5 pt-5 pb-6 text-left text-white">
+          <p className="text-title font-semibold">Giulia, devi a Marco</p>
+          <p className="font-display text-[3.25rem] leading-14 font-bold tracking-[-.035em] tabular-nums">128,40&nbsp;€</p>
+          <div aria-hidden className="mt-3 flex h-6 gap-[3px] overflow-hidden rounded-lg">
+            <span className="hatch w-[70%]" />
+            <span className="flex-1 bg-hero-bar" />
           </div>
+          <p className="mt-2 flex justify-between text-detail text-hero-muted tabular-nums">
+            <span>Devi 224,70</span><span>Ricevi 96,30</span>
+          </p>
         </div>
       </section>
 
       {/* Casi d'uso */}
       <Reveal className="mx-auto w-full max-w-3xl px-4 py-10">
-        <h2 className="text-center text-2xl font-bold tracking-tight">Per chi è</h2>
+        <h2 className="text-center font-display text-[1.75rem] leading-9 font-bold tracking-[-.02em]">Per chi è</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {useCases.map(({ icon: Icon, title, body }) => (
-            <Card key={title}>
-              <CardContent className="p-5">
-                <div className="flex size-10 items-center justify-center rounded-full glass-icon bg-accent-muted text-accent">
+            <Card key={title} className="p-5">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-accent-muted text-accent-soft">
                   <Icon className="size-5" strokeWidth={2} />
                 </div>
-                <h3 className="mt-3 font-semibold">{title}</h3>
+                <h3 className="mt-3 font-bold">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
-              </CardContent>
             </Card>
           ))}
         </div>
       </Reveal>
 
       {/* Come funziona */}
-      <Reveal className="bg-surface-sunken/30">
+      <Reveal>
         <div className="mx-auto w-full max-w-3xl px-4 py-12">
-          <h2 className="text-center text-2xl font-bold tracking-tight">Come funziona</h2>
+          <h2 className="text-center font-display text-[1.75rem] leading-9 font-bold tracking-[-.02em]">Come funziona</h2>
           <p className="mx-auto mt-2 max-w-md text-center text-sm text-muted">
             Quattro passi, dall&rsquo;inserimento al conguaglio.
           </p>
@@ -212,13 +207,13 @@ export default function LandingPage() {
             {steps.map(({ n, title, body }) => (
               <li
                 key={n}
-                className="flex gap-4 rounded-3xl glass-card p-5"
+                className="flex gap-4 rounded-card bg-surface p-5"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">
                   {n}
                 </span>
                 <div>
-                  <h3 className="font-semibold">{title}</h3>
+                  <h3 className="font-bold">{title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
                 </div>
               </li>
@@ -229,15 +224,15 @@ export default function LandingPage() {
 
       {/* Funzionalità */}
       <Reveal className="mx-auto w-full max-w-3xl px-4 py-12">
-        <h2 className="text-center text-2xl font-bold tracking-tight">Tutto quello che serve</h2>
+        <h2 className="text-center font-display text-[1.75rem] leading-9 font-bold tracking-[-.02em]">Tutto quello che serve</h2>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {features.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex gap-4 rounded-3xl glass-card p-5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full glass-icon bg-accent-muted text-accent">
+            <div key={title} className="flex gap-4 rounded-card bg-surface p-5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-muted text-accent-soft">
                 <Icon className="size-5" strokeWidth={2} />
               </div>
               <div>
-                <h3 className="font-semibold">{title}</h3>
+                <h3 className="font-bold">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
               </div>
             </div>
@@ -246,19 +241,19 @@ export default function LandingPage() {
       </Reveal>
 
       {/* Assistente IA */}
-      <Reveal className="bg-surface-sunken/30">
+      <Reveal>
         <div className="mx-auto w-full max-w-3xl px-4 py-14">
           <div className="text-center">
             <Badge variant="accent" className="mb-4">
               <Sparkles className="mr-1 size-3.5" strokeWidth={2.2} />
               Assistente IA
             </Badge>
-            <h2 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="text-balance font-display text-[1.75rem] leading-9 font-bold tracking-[-.02em] sm:text-4xl">
               Parla con le tue spese
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-pretty text-sm leading-relaxed text-muted sm:text-base">
               Un assistente intelligente integrato nell&rsquo;app, sempre a un tap di distanza
-              dalla nuvoletta flottante. Capisce le tue spese e ti dà una mano.
+              dal titolo di ogni pagina. Capisce le tue spese e ti dà una mano.
             </p>
           </div>
 
@@ -329,7 +324,7 @@ export default function LandingPage() {
 
       {/* CTA finale */}
       <Reveal className="mx-auto w-full max-w-3xl px-4 py-14 text-center">
-        <h2 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
+        <h2 className="text-balance font-display text-[1.75rem] leading-9 font-bold tracking-[-.02em] sm:text-4xl">
           Pronti a fare chiarezza?
         </h2>
         <p className="mx-auto mt-3 max-w-md text-sm text-muted">

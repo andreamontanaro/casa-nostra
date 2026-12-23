@@ -33,13 +33,13 @@ export function LoginForm() {
       />
 
       {state.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="rounded-field bg-warning-muted px-3.5 py-2.5 text-sm font-semibold text-warning-soft">
           {state.error}
         </p>
       )}
 
-      <Button type="submit" loading={pending} size="lg" className="mt-2 w-full">
-        Accedi
+      <Button type="submit" loading={pending} size="lg" className="mt-1 w-full">
+        Entra
       </Button>
     </form>
   )

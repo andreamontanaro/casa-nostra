@@ -1,56 +1,15 @@
-import { SpendingRingSkeleton } from '@/components/SpendingRingSkeleton'
-import { Card } from '@/components/ui/Card'
-import { Skeleton, SkeletonPage } from '@/components/ui/Skeleton'
-import { HeaderActions } from '@/components/HeaderActions'
+import { BackHeader } from '@/components/HeaderActions'
+import { Card, Panel } from '@/components/ui/Card'
+import { Skeleton, SkeletonListRow, SkeletonPage } from '@/components/ui/Skeleton'
 
-/**
- * Scheletro dei dettagli del saldo: anello grande a sinistra, le due persone
- * e le categorie a destra (due colonne da xl in su), come `BalanceDetails`.
- */
+/** Scheletro dei dettagli del saldo: il saldo, chi ha anticipato, le categorie. */
 export default function SaldoLoading() {
   return (
-    <SkeletonPage className="flex flex-col gap-5 px-4 pt-6 pb-24 lg:pb-6" label="Caricamento dei dettagli del saldo">
-      <header className="flex items-start gap-3 px-1">
-        <div className="min-w-0 flex-1">
-          <Skeleton className="mb-1 h-5 w-52 max-w-full rounded-md" />
-          <Skeleton className="h-9 w-60 max-w-full rounded-lg" />
-        </div>
-        <HeaderActions />
-      </header>
-
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.15fr]">
-        <Card className="p-5">
-          <SpendingRingSkeleton />
-          <Skeleton className="mx-auto mt-4 h-3 w-24 rounded-md" />
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <section>
-            <Skeleton className="mb-3 ml-1 h-5 w-36 rounded-md" />
-            <Card className="overflow-hidden">
-              {[0, 1].map((i) => (
-                <div key={i} className="flex items-center gap-3 px-4 py-3">
-                  <Skeleton className="size-10 shrink-0 rounded-full" />
-                  <div className="flex-1"><Skeleton className="h-4 w-20 rounded-md" /><Skeleton className="mt-2 h-3 w-24 rounded-md" /></div>
-                  <Skeleton className="h-4 w-16 rounded-md" />
-                </div>
-              ))}
-            </Card>
-          </section>
-          <section>
-            <Skeleton className="mb-3 ml-1 h-5 w-28 rounded-md" />
-            <Card className="overflow-hidden">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="px-4 py-3">
-                  <div className="flex justify-between"><Skeleton className="h-4 w-24 rounded-md" /><Skeleton className="h-4 w-16 rounded-md" /></div>
-                  <Skeleton className="mt-2 h-3 w-40 rounded-md" />
-                  <Skeleton className="mt-2 h-1.5 w-full rounded-full" />
-                </div>
-              ))}
-            </Card>
-          </section>
-        </div>
-      </div>
+    <SkeletonPage className="flex flex-col gap-5 px-4 lg:mx-auto lg:w-full lg:max-w-2xl" label="Caricamento dei dettagli del saldo">
+      <BackHeader title="Come si forma il saldo" href="/conguaglio" />
+      <div className="px-1"><Skeleton className="h-5 w-36 rounded-md" /><Skeleton className="mt-2 h-11 w-44 rounded-xl" /></div>
+      <Card className="flex flex-col gap-3 p-4"><Skeleton className="h-4 rounded-md" />{[0, 1].map((i) => <div key={i} className="flex justify-between"><Skeleton className="h-4 w-24 rounded-md" /><Skeleton className="h-4 w-20 rounded-md" /></div>)}</Card>
+      <Panel>{['w-1/2', 'w-1/3', 'w-2/5'].map((w) => <SkeletonListRow key={w} titleClassName={w} leading={<Skeleton className="size-10.5 shrink-0 rounded-xl" />} trailing={<Skeleton className="h-4 w-16 rounded-md" />} />)}</Panel>
     </SkeletonPage>
   )
 }

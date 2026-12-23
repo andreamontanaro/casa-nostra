@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Send } from 'lucide-react'
-import { Sheet } from '@/components/ui/Sheet'
+import { ArrowUp } from 'lucide-react'
+import { FullSheetHeader, Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import dynamic from 'next/dynamic'
 import { ASSISTANT_OPEN_EVENT } from '@/lib/assistant/ui'
-import { cn } from '@/lib/utils'
 
 // Il parser Markdown serve solo alla prima risposta, non all'avvio dell'app.
 const Markdown = dynamic(() => import('@/components/ui/Markdown').then((mod) => mod.Markdown), {
@@ -192,34 +191,53 @@ export function AssistantChat() {
     return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, openFromContext)
   }, [])
 
+  const empty = messages.length === 0
   return (
-    <Sheet open={open} onOpenChange={setOpen} title="Assistente" description="Spese, saldo e lista, in parole semplici." size="full"
-      footer={
-        <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="flex items-end gap-2">
-          <textarea ref={inputRef} data-autofocus aria-label="Messaggio per l’assistente" rows={2} value={input}
-            onChange={(e) => setInput(e.target.value)} placeholder="Scrivi una domanda…" enterKeyHint="send"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input) } }}
-            className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border glass-field px-3 py-3 text-base placeholder:text-muted" />
-          <Button type="submit" disabled={loading || !input.trim()} aria-label="Invia messaggio" className="size-12 shrink-0 px-0"><Send className="size-5" aria-hidden /></Button>
-        </form>
-      }>
-      <div className="space-y-4 px-4 py-3">
-        <p className="rounded-2xl bg-accent-muted/50 p-4 text-sm leading-relaxed">{greeting}</p>
-        {messages.length === 0 && <div className="grid gap-2">{suggestions.map((s) =>
-          <button key={s} type="button" disabled={loading} onClick={() => void send(s)} className="min-h-12 rounded-2xl border border-border p-3 text-left text-sm hover:bg-surface-raised">{s}</button>)}</div>}
-        <div role="log" aria-label="Conversazione" aria-live="polite" aria-busy={loading} className="space-y-3">
-          {messages.map((m, i) => <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-            <div className={cn('min-w-0 max-w-full break-words rounded-2xl px-4 py-3 text-sm', m.role === 'user' ? 'ml-6 whitespace-pre-wrap rounded-br-md bg-accent text-accent-foreground' : 'w-full rounded-bl-md bg-surface-raised')}>
-              <span className="sr-only">{m.role === 'user' ? 'Tu' : 'Assistente'}: </span>
-              {m.role === 'assistant' ? <Markdown onNavigate={() => setOpen(false)}>{m.text || '…'}</Markdown> : m.text}
+    <Sheet open={open} onOpenChange={setOpen} size="full">
+      <FullSheetHeader title="Assistente" action={!empty && (
+        <button type="button" disabled={loading} onClick={() => { setMessages([]); setFailure(null) }}
+          className="min-h-11 shrink-0 px-2 text-sm font-bold text-accent disabled:text-muted">Ricomincia</button>
+      )} />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-3">
+        <p className="px-1 text-row text-muted">{greeting}</p>
+        {empty && (
+          <div className="flex flex-col gap-2">
+            {suggestions.map((s) => (
+              <button key={s} type="button" disabled={loading} onClick={() => void send(s)}
+                className="min-h-12 rounded-field bg-surface px-3.5 py-2.5 text-left text-row font-semibold active:bg-surface-raised">{s}</button>
+            ))}
+          </div>
+        )}
+        <div role="log" aria-label="Conversazione" aria-live="polite" aria-busy={loading} className="flex flex-col gap-3">
+          {messages.map((m, i) => m.role === 'user' ? (
+            <div key={i} className="ml-8 self-end rounded-card rounded-br-md bg-accent px-4 py-2.5 text-row break-words whitespace-pre-wrap text-accent-foreground">
+              <span className="sr-only">Tu: </span>{m.text}
             </div>
-          </div>)}
+          ) : (
+            <div key={i} className="min-w-0 rounded-card bg-surface px-4 py-3 text-row break-words">
+              <span className="sr-only">Assistente: </span>
+              <Markdown onNavigate={() => setOpen(false)}>{m.text || '…'}</Markdown>
+            </div>
+          ))}
         </div>
         {loading && <div role="status" className="flex items-center gap-2 px-1 text-sm text-muted"><Spinner size="sm" />{action ?? 'Sto preparando la risposta…'}</div>}
-        {failure && <p role="alert" className="rounded-2xl bg-surface-raised p-4 text-sm">{failure}</p>}
-        {messages.length > 0 && <Button variant="ghost" size="sm" disabled={loading} onClick={() => { setMessages([]); setFailure(null) }}>Nuova conversazione</Button>}
+        {failure && <p role="alert" className="rounded-card bg-warning-muted px-4 py-3 text-sm text-warning-soft">{failure}</p>}
         <div ref={scrollRef} />
       </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); void send(input) }} className="shrink-0 border-t border-border bg-surface px-4 pt-2.5 pb-[max(.625rem,var(--safe-bottom))]">
+        <div className="flex items-end rounded-2xl bg-surface-raised pr-1 pl-4 has-[textarea:focus-visible]:outline-3 has-[textarea:focus-visible]:outline-accent">
+          {/* Cresce con il testo fino a cinque righe, dove il browser lo sa fare. */}
+          <textarea ref={inputRef} data-autofocus aria-label="Messaggio per l’assistente" rows={1} value={input}
+            onChange={(e) => setInput(e.target.value)} placeholder="Scrivi una domanda" enterKeyHint="send" autoCapitalize="sentences"
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(input) } }}
+            className="field-sizing-content max-h-34 min-h-13 min-w-0 flex-1 resize-none bg-transparent py-3.5 text-base leading-6 font-medium outline-none placeholder:text-muted placeholder:opacity-100" />
+          <Button type="submit" disabled={loading || !input.trim()} aria-label="Invia messaggio" className="my-1 size-11 min-h-11 shrink-0 rounded-[.8125rem] px-0 disabled:bg-surface-sunken">
+            <ArrowUp className="size-5.5" strokeWidth={2.5} aria-hidden />
+          </Button>
+        </div>
+      </form>
     </Sheet>
   )
 }

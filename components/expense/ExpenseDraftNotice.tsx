@@ -1,7 +1,6 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { Button } from '@/components/ui/Button'
 
 export const DRAFT_EVENT = 'casa-nostra:expense-draft'
 export function draftKey(userId: string) { return 'casa-nostra:expense-draft:' + userId }
@@ -16,16 +15,18 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DRAFT_EVENT, callback)
 }
 
+/** Una riga sola, per non spingere giù l'importo: riprendi o scarta la spesa lasciata a metà. */
 export function ExpenseDraftNotice({ userId, onRestore }: { userId: string; onRestore: (draft: unknown) => void }) {
   const raw = useSyncExternalStore(subscribe, () => {
     try { return sessionStorage.getItem(draftKey(userId)) } catch { return null }
   }, () => null)
   if (!raw) return null
-  return <div className="mb-5 rounded-2xl bg-accent-muted p-4 text-sm text-accent-soft">
-    <p className="font-semibold">Hai una spesa lasciata a metà.</p>
-    <p className="mt-1 text-xs">Puoi riprendere i campi salvati. Gli allegati vanno riselezionati.</p>
-    <div className="mt-2 flex gap-2"><Button type="button" variant="ghost" size="sm" onClick={() => {
-      try { onRestore(JSON.parse(raw)) } catch { clearDraft(userId) }
-    }}>Riprendi bozza</Button><Button type="button" variant="ghost" size="sm" onClick={() => clearDraft(userId)}>Scarta</Button></div>
-  </div>
+  const button = 'min-h-11 shrink-0 rounded-xl px-2.5 text-sm font-extrabold active:bg-surface/50'
+  return (
+    <div className="mt-1 flex shrink-0 items-center gap-1 rounded-field bg-accent-muted pr-1.5 pl-3.5 text-accent-soft">
+      <p className="min-w-0 flex-1 py-2 text-sm leading-tight font-semibold">Hai una spesa a metà</p>
+      <button type="button" className={button} onClick={() => { try { onRestore(JSON.parse(raw)) } catch { clearDraft(userId) } }}>Riprendi</button>
+      <button type="button" className={button} onClick={() => clearDraft(userId)}>Scarta</button>
+    </div>
+  )
 }

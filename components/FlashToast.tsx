@@ -8,11 +8,7 @@ const MESSAGES: Record<string, { type: 'success' | 'error' | 'info'; text: strin
   'expense-created': { type: 'success', text: 'Spesa salvata.' },
   'expense-updated': { type: 'success', text: 'Modifiche salvate.' },
   'expense-deleted': { type: 'success', text: 'Spesa eliminata.' },
-  'settlement-registered': { type: 'success', text: 'Conguaglio registrato.' },
-  'profile-updated': { type: 'success', text: 'Profilo aggiornato.' },
-  'password-updated': { type: 'success', text: 'Password aggiornata.' },
-  'telegram-linked': { type: 'success', text: 'Account Telegram collegato.' },
-  'telegram-unlinked': { type: 'success', text: 'Account Telegram scollegato.' },
+  'settlement-registered': { type: 'success', text: 'Saldo regolato.' },
 }
 
 /**

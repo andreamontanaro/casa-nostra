@@ -1,8 +1,10 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { ATTACHMENTS_BUCKET } from '@/lib/attachments'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Tables } from '@/types/database'
 import { expenseContribution, sharesOf } from '@/lib/spending'
+import { personColors, type Accent } from '@/lib/theme'
 import type { ChoreBalance } from '@/lib/chores/bottle'
 import { recentChoreNames, type CustomChorePreset } from '@/lib/chores/presets'
 
@@ -31,23 +33,30 @@ export async function getOpenBalance(db?: QueryClient) {
   return data
 }
 
-export async function getCurrentUser() {
+/** Chi guarda. Una sola verifica di sessione per richiesta, anche se la chiedono layout e pagina. */
+export const getCurrentUser = cache(async () => {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user
+})
+
+/** Le due persone di casa viste da chi guarda, ognuna con il suo colore. */
+export interface People {
+  meId: string
+  profiles: Tables<'profiles'>[]
+  colors: Record<string, Accent>
 }
 
 /**
- * Il nome di chi guarda, per l'iniziale sul bottone del menu
- * (`HeaderActions`). Non fallisce mai: senza nome il bottone mostra l'icona.
+ * Nomi e colori per l'intestazione e per vestire l'app (`components/People`).
+ * Non fallisce mai: senza profili restano l'icona generica e la menta.
  */
-export async function getMyDisplayName(): Promise<string | null> {
+export async function getPeople(): Promise<People | null> {
   try {
     const user = await getCurrentUser()
     if (!user) return null
-    const supabase = await createClient()
-    const { data } = await supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
-    return data?.display_name ?? null
+    const profiles = await getProfiles()
+    return { meId: user.id, profiles, colors: personColors(profiles) }
   } catch {
     return null
   }
@@ -177,44 +186,39 @@ export type OpenExpensesWithShares = Awaited<ReturnType<typeof getOpenExpensesWi
  * Le spese nel saldo (`v_expense_shares.in_balance`: aperte, e non future in
  * attesa della loro data) con le quote, le stesse che somma
  * `v_user_open_balance`. Quali sono lo decidono le quote: le spese aperte si
- * tengono solo se hanno la loro, così il giorno lo sceglie il database e non
- * l'orologio del server.
+ * tengono solo se la loro è nel saldo, così il giorno lo sceglie il database
+ * e non l'orologio del server. Le quote restituite sono quelle di tutte le
+ * spese aperte, comprese le future in attesa: servono a dire quanto peseranno.
  *
  * Non dipende dall'utente, così può partire insieme a `getCurrentUser()`
  * invece di aspettarlo: le quote si filtrano poi con `withContribution`.
  */
 export async function getOpenExpensesWithShares() {
   const supabase = await createClient()
-  const [expensesRes, sharesRes] = await Promise.all([
+  const [expensesRes, shares] = await Promise.all([
     supabase.from('expenses')
       .select('*, paid_by_profile:profiles!expenses_paid_by_fkey(display_name)')
       .is('settlement_id', null)
       .order('expense_date', { ascending: false }).order('created_at', { ascending: false }),
-    supabase.from('v_expense_shares').select('expense_id, user_id, user_share')
-      .eq('in_balance', true),
+    getOpenShares(),
   ])
   if (expensesRes.error) throw expensesRes.error
-  if (sharesRes.error) throw sharesRes.error
-  const shares = sharesRes.data ?? []
-  const inBalance = new Set(shares.map((s) => s.expense_id))
+  const inBalance = new Set(shares.filter((s) => s.in_balance).map((s) => s.expense_id))
   return { expenses: (expensesRes.data ?? []).filter((e) => inBalance.has(e.id)), shares }
 }
 
-type ExpenseShare = OpenExpensesWithShares['shares'][number]
-
 /**
- * Quote delle sole spese nel saldo, per chi ha già le spese da un'altra
- * lettura: una futura in attesa della sua data non ha contributo.
+ * Quote delle spese aperte, comprese le future in attesa della loro data
+ * (`in_balance` falso): per quelle il contributo è ciò che peseranno.
  */
-export async function getOpenShares(): Promise<ExpenseShare[]> {
+export async function getOpenShares() {
   const supabase = await createClient()
   const { data, error } = await supabase.from('v_expense_shares')
-    .select('expense_id, user_id, user_share')
-    .eq('in_balance', true)
+    .select('expense_id, user_id, user_share, in_balance')
+    .is('settlement_id', null)
   if (error) throw error
   return data ?? []
 }
-
 export type OpenExpenseWithContribution = ReturnType<typeof withContribution>[number]
 
 /** Contributo di ogni spesa aperta al saldo di `userId`, in centesimi esatti. */

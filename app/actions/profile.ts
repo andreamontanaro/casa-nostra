@@ -1,10 +1,11 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { isAccent } from '@/lib/theme'
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 
 export type ProfileFormState = {
+  ok?: boolean
   error?: string
   fieldErrors?: Partial<Record<string, string>>
 }
@@ -33,7 +34,31 @@ export async function updateDisplayName(
   if (error) return { error: 'Errore durante il salvataggio. Riprova.' }
 
   revalidatePath('/', 'layout')
-  redirect('/impostazioni?ok=profile-updated')
+  return { ok: true }
+}
+
+/**
+ * Il proprio colore. Sta sul profilo e non sul telefono perché anche l'altra
+ * persona lo vede; che i due siano diversi lo garantisce un indice unico.
+ */
+export async function updateColor(color: string): Promise<{ error?: string }> {
+  if (!isAccent(color)) return { error: 'Questo colore non c’è.' }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Non autenticato.' }
+
+  const { error } = await supabase.from('profiles').update({ color }).eq('id', user.id)
+  if (error) {
+    if (error.code === '23505') return { error: 'Questo colore è già dell’altra persona.' }
+    // La colonna non c'è ancora: docs/migrations/2026-12-23_colore_persona.sql.
+    if (error.code === 'PGRST204' || error.code === '42703') {
+      return { error: 'I colori si potranno scegliere dopo l’aggiornamento del database.' }
+    }
+    return { error: 'Non riesco a salvare il colore. Riprova.' }
+  }
+
+  revalidatePath('/', 'layout')
+  return {}
 }
 
 export async function updatePassword(
@@ -75,5 +100,5 @@ export async function updatePassword(
     return { error: 'Errore durante il cambio password. Riprova.' }
   }
 
-  redirect('/impostazioni?ok=password-updated')
+  return { ok: true }
 }

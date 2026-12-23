@@ -1,53 +1,37 @@
-import { ArrowLeftRight, ArrowRight } from 'lucide-react'
-import { IntentLink } from '@/components/ui/IntentLink'
+import { ArrowLeftRight } from 'lucide-react'
+import { ListRow } from '@/components/ui/ListRow'
 import { formatEur } from '@/lib/fmt'
-import { cn } from '@/lib/utils'
 import type { SettlementWithNames } from '@/lib/queries'
 
-interface SettlementRowProps {
-  settlement: SettlementWithNames
-  /** Spese chiuse da questo conguaglio, contate sullo storico già caricato. */
-  expenseCount: number
-  /** Senza `href` la riga è solo informativa: lo storico è già filtrato su di lei. */
-  href?: string
-}
-
 /**
- * Un conguaglio dentro lo storico, al suo posto nel tempo. Non è una spesa e
- * non deve sembrarlo: niente card condivisa con le righe, bordo tratteggiato,
- * l'icona della voce "Regola il saldo". L'importo non entra nei totali.
+ * Un conguaglio fra le spese, al suo posto nel tempo. Non è una spesa: il
+ * riquadro dell'icona è neutro, senza il colore di nessuno, e l'importo non
+ * entra nei totali del gruppo.
  */
-export function SettlementRow({ settlement, expenseCount, href }: SettlementRowProps) {
-  const content = (
-    <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent-soft">
-        <ArrowLeftRight className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">Conguaglio</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
-          <span>{settlement.from_user?.display_name ?? '—'}</span>
-          <ArrowRight className="size-3.5 shrink-0" aria-hidden />
-          <span className="sr-only">ha versato a</span>
-          <span>{settlement.to_user?.display_name ?? '—'}</span>
-          <span aria-hidden>·</span>
-          <span>{expenseCount} {expenseCount === 1 ? 'spesa chiusa' : 'spese chiuse'}</span>
-        </p>
-        {settlement.notes && (
-          <p className="mt-1 break-words text-xs text-muted">«{settlement.notes}»</p>
-        )}
-      </div>
-      <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-        {formatEur(settlement.amount)}
-      </span>
-    </>
-  )
-  const base = 'flex w-full items-center gap-3 rounded-2xl border border-dashed border-border-strong px-4 py-3 text-left'
-
-  if (!href) return <div className={base}>{content}</div>
+export function SettlementRow({ settlement, day, expenseCount, href }: {
+  settlement: SettlementWithNames
+  /** Il giorno, quando il titolo del gruppo non lo dice. */
+  day?: string
+  /** Spese chiuse da questo conguaglio, contate su quelle già caricate. */
+  expenseCount: number
+  /** Senza `href` la riga è solo informativa: l'elenco è già filtrato su di lei. */
+  href?: string
+}) {
+  const from = settlement.from_user?.display_name ?? '—'
+  const to = settlement.to_user?.display_name ?? '—'
   return (
-    <IntentLink href={href} className={cn(base, 'transition-colors hover:bg-surface-raised active:bg-border')}>
-      {content}
-    </IntentLink>
+    <ListRow
+      wrap
+      href={href}
+      leading={<span className="flex size-10.5 shrink-0 items-center justify-center rounded-xl bg-surface-raised"><ArrowLeftRight className="size-5" aria-hidden /></span>}
+      title="Saldo regolato"
+      subtitle={
+        <>
+          {[day, `${from} a ${to}`, `${expenseCount} ${expenseCount === 1 ? 'spesa chiusa' : 'spese chiuse'}`].filter(Boolean).join(' · ')}
+          {settlement.notes && <span className="block">«{settlement.notes}»</span>}
+        </>
+      }
+      trailing={<span className="text-row font-bold">{formatEur(settlement.amount)}</span>}
+    />
   )
 }

@@ -1,55 +1,46 @@
 import { ExpenseRowsSkeleton } from '@/components/ExpenseRowSkeleton'
-import { SpendingRingSkeleton } from '@/components/SpendingRingSkeleton'
-import { Card } from '@/components/ui/Card'
-import { Skeleton, SkeletonPage } from '@/components/ui/Skeleton'
 import { HeaderActions } from '@/components/HeaderActions'
+import { SectionTitle } from '@/components/ui/Card'
+import { Skeleton, SkeletonPage } from '@/components/ui/Skeleton'
+import { HERO_FULL } from '@/lib/balance-hero'
 
 /**
- * Scheletro della home: stesse classi di `HomeShell` — saluto, griglia che su
- * xl si apre in due colonne (saldo a sinistra, ultime spese a destra) e lo
- * spazio in fondo per il FAB. Il FAB non viene disegnato: è fisso, non sposta
- * niente, e un cerchio che non risponde al tocco durante l'attesa fa più
- * danno che bene.
+ * Scheletro di Oggi: la fascia del saldo c'è già, alla sua altezza, con dentro
+ * i posti dell'importo e della barra. Il + non viene disegnato: è fisso, non
+ * sposta niente, e un bottone che non risponde fa più danno che bene.
  */
 export default function HomeLoading() {
+  const size = { '--open': `${HERO_FULL.open}px`, '--shut': `${HERO_FULL.shut}px` } as React.CSSProperties
+  const bar = 'rounded-lg bg-white/15'
   return (
-    <SkeletonPage className="px-4 pt-4 pb-24 lg:pb-6" label="Caricamento della home">
-      <header className="mb-4 flex items-center gap-3 px-1">
-        <Skeleton className="h-9 w-56 max-w-full rounded-lg" />
-        <HeaderActions className="ml-auto" />
-      </header>
-
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_1.3fr]">
-        {/* Hero del saldo, senza card: l'anello centrato. */}
-        <div className="relative isolate">
-          <div aria-hidden className="hero-glow pointer-events-none absolute -inset-x-4 -top-24 -bottom-6 -z-10" />
-          <div className="px-1 py-2">
-            <SpendingRingSkeleton compact />
-          </div>
-          {/* Azioni rapide: quattro cerchi con l'etichetta sotto. */}
-          <div className="mt-2 grid grid-cols-4 gap-1">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex min-h-[4.75rem] flex-col items-center gap-2 pt-1">
-                <Skeleton className="size-12 rounded-full" />
-                <Skeleton className="h-3 w-14 rounded-md" />
-              </div>
-            ))}
-          </div>
+    <SkeletonPage className="lg:px-6" label="Caricamento di Oggi">
+      <div className="balance-hero" style={size}>
+        <div className="balance-hero-head flex items-center justify-between">
+          <span aria-hidden className={`h-4 w-36 ${bar}`} />
+          <HeaderActions onHero />
         </div>
-
-        <div className="flex min-w-0 flex-col gap-5">
-          <section>
-            <div className="mb-3 flex items-center justify-between px-1">
-              <Skeleton className="h-5 w-28 rounded-md" />
-              <div className="flex min-h-11 items-center">
-                <Skeleton className="h-4 w-20 rounded-md" />
-              </div>
+        <span aria-hidden className={`balance-hero-label mt-0.5 h-5 w-24 ${bar}`} />
+        <span aria-hidden className={`balance-hero-amount mt-1.5 h-11 w-40 ${bar}`} />
+        <span aria-hidden className={`balance-hero-bar ${bar}`} />
+        <span aria-hidden className="balance-hero-legend flex justify-between">
+          <span className={`h-4 w-28 ${bar}`} /><span className={`h-4 w-28 ${bar}`} />
+        </span>
+      </div>
+      <div aria-hidden className="balance-hero-space" style={size} />
+      <div className="flex flex-col gap-4 px-4 pt-3.5 lg:px-0">
+        <div className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex h-28 flex-col justify-between rounded-card bg-surface p-3">
+              <Skeleton className="h-3.5 w-14 rounded-md" />
+              <Skeleton className="h-8 w-12 rounded-lg" />
+              <Skeleton className="h-3.5 w-16 rounded-md" />
             </div>
-            <Card className="overflow-hidden p-0">
-              <ExpenseRowsSkeleton rows={5} />
-            </Card>
-          </section>
+          ))}
         </div>
+        <section className="flex flex-col gap-2">
+          <SectionTitle title="Ultime spese" />
+          <ExpenseRowsSkeleton rows={6} />
+        </section>
       </div>
     </SkeletonPage>
   )

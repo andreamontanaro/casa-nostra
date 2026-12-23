@@ -9,6 +9,7 @@ const worker = (await read('public/sw.js')).toString()
 const manifest = JSON.parse(await read('public/manifest.webmanifest'))
 const origin = 'https://casa.example'
 const { SHARE_CACHE, SHARED_RECEIPT_KEY } = await loadTs('../lib/share-target.ts')
+const { ACCENTS, DEFAULT_ACCENT, THEME_COLOR_DARK, THEME_COLOR_LIGHT } = await loadTs('../lib/theme.ts')
 
 function setup(fetch) {
   let dispatch
@@ -73,6 +74,12 @@ test('offline solo per documenti, senza memorizzare le pagine né sostituire red
     assert.equal(await online.visit('/saldo'), real)
     assert.equal(online.files.size, 0)
   }
+})
+
+test('app installata e pagina senza connessione hanno gli stessi colori dell’app', () => {
+  assert.equal(manifest.theme_color, THEME_COLOR_LIGHT)
+  const { light, dark } = ACCENTS.find((a) => a.id === DEFAULT_ACCENT)
+  for (const color of [THEME_COLOR_LIGHT, THEME_COLOR_DARK, light, dark]) assert.ok(worker.includes(color), color)
 })
 
 test('condivisione Android: lo scontrino rimane sul dispositivo e la lista lo trova con la stessa chiave', async () => {

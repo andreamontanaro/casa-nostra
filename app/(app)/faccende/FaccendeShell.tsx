@@ -1,16 +1,14 @@
 'use client'
 
-import { useOptimistic, useState, useSyncExternalStore, useTransition } from 'react'
-import dynamic from 'next/dynamic'
-import { Lightbulb, Plus } from 'lucide-react'
+import { useOptimistic, useState, useTransition } from 'react'
+import { Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { AddChoreSheet, type AddChoreMode, type AddChoreValues } from '@/components/chores/AddChoreSheet'
-import { BottleViewToggle } from '@/components/chores/BottleViewToggle'
 import { ChoreBottle } from '@/components/chores/ChoreBottle'
-import { TiltPrompt } from '@/components/chores/TiltPrompt'
+import { PageHeader } from '@/components/HeaderActions'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Dialog } from '@/components/ui/Dialog'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Sheet } from '@/components/ui/Sheet'
 import {
   acceptChoreHintAction,
   addChoreAction,
@@ -24,6 +22,10 @@ import {
 } from '@/app/actions/chores'
 import {
   bottleNotches,
+  CAP_PX,
+  CURVE_PX,
+  NECK_PX,
+  NOTCH_PX,
   overflowHints,
   parityMessage,
   shiftDay,
@@ -31,13 +33,10 @@ import {
   type NotchEntry,
   type NotchHint,
 } from '@/lib/chores/bottle'
-import { getBottleView, getServerBottleView, setBottleView, subscribeBottleView } from '@/lib/chores/bottle-view'
 import { CHORE_PRESET_GROUPS, type CustomChorePreset } from '@/lib/chores/presets'
-import { toast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 import type { ChoreEntry, ChoreHint } from '@/lib/queries'
-import { HeaderActions } from '@/components/HeaderActions'
-
+import { DEFAULT_ACCENT, type Accent } from '@/lib/theme'
+import { toast } from '@/lib/toast'
 const DAY_LABEL = new Intl.DateTimeFormat('it-IT', {
   weekday: 'long',
   day: 'numeric',
@@ -47,28 +46,8 @@ const DAY_LABEL = new Intl.DateTimeFormat('it-IT', {
 
 const OFFLINE = 'Connessione interrotta. Riprova tra un momento.'
 
-/**
- * Le bottiglie in 3D, con three.js dentro: un pacchetto a parte che si scarica
- * solo quando qualcuno sceglie il 3D (o ci si avvicina col dito). Chi resta sul
- * 2D, che è la vista di serie, non lo scarica mai.
- */
-const loadBottles3D = () => import('@/components/chores/ChoreBottles3D')
-const ChoreBottles3D = dynamic(loadBottles3D, { ssr: false, loading: () => <Bottles3DLoading /> })
-
-function preloadBottles3D() {
-  void loadBottles3D().catch(() => {})
-}
-
-/** Al posto delle bottiglie 3D mentre arrivano: stesso ingombro, niente salti. */
-function Bottles3DLoading() {
-  return (
-    <div role="status" className="flex flex-col gap-2">
-      <span className="sr-only">Carico le bottiglie in 3D…</span>
-      <Skeleton className="mx-auto w-full max-w-md rounded-3xl" style={{ aspectRatio: 0.95 }} />
-      <Skeleton className="mx-auto h-4 w-48 rounded-md" />
-    </div>
-  )
-}
+/** Dalla cima della figura alla prima tacca: nome, spazio, tappo e collo. */
+const NOTCHES_TOP = 22 + 8 + CAP_PX + NECK_PX + CURVE_PX
 
 interface FaccendeShellProps {
   viewerId: string
@@ -79,12 +58,15 @@ interface FaccendeShellProps {
   customPresets: CustomChorePreset[]
   /** I suggerimenti di oggi, per entrambi. */
   hints: ChoreHint[]
+  /** Il colore di ognuno, per id. */
+  colors: Record<string, Accent>
 }
 
 /**
- * Le due bottiglie affiancate, il messaggio della parità sotto e, più in
- * basso, i giorni scorsi. Niente notifiche e niente numeri di "punteggio":
- * l'unica cosa che conta è se le bottiglie sono allo stesso livello.
+ * Le due bottiglie affiancate, il messaggio della parità sotto e i giorni
+ * scorsi in un foglio. Niente notifiche e niente numeri di "punteggio":
+ * l'unica cosa che conta è se le bottiglie sono allo stesso livello, e una
+ * linea tratteggiata le attraversa per farlo vedere.
  *
  * Segnare una faccenda non chiede conferma (si annulla dal toast), come
  * aggiungere alla lista della spesa; eliminarla sì.
@@ -102,6 +84,7 @@ export function FaccendeShell({
   suggestions,
   customPresets,
   hints,
+  colors,
 }: FaccendeShellProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sheetKey, setSheetKey] = useState(0)
@@ -111,8 +94,7 @@ export function FaccendeShell({
   const [hintBusy, setHintBusy] = useState(false)
   const [selected, setSelected] = useState<ChoreEntry | null>(null)
   const [deleting, setDeleting] = useState(false)
-  // 2D di serie; il 3D solo se scelto su questo dispositivo (il server disegna sempre il 2D).
-  const view = useSyncExternalStore(subscribeBottleView, getBottleView, getServerBottleView)
+  const [pastOpen, setPastOpen] = useState(false)
 
   // La tacca si riempie al tocco; se il salvataggio fallisce, a fine
   // transizione torna vuota da sola.
@@ -137,6 +119,10 @@ export function FaccendeShell({
     .reverse()
 
   const other = people.find((p) => p.userId !== viewerId)
+  const colorOf = (id?: string) => (id && colors[id]) || DEFAULT_ACCENT
+  const countOn = (userId: string, day: string) =>
+    shownEntries.filter((e) => e.done_on === day && e.done_by === userId).length
+  const yesterday = shiftDay(today, -1)
   const hintsFor = (userId: string) => shownHints.filter((h) => h.for_user === userId)
 
   function openSheet(doneBy: string, mode: AddChoreMode = 'fatto') {
@@ -327,9 +313,13 @@ export function FaccendeShell({
 
   const bottles = people.map((person) => {
     const isOther = person.userId !== viewerId
+    const from = isOther ? viewerId : other?.userId
     return {
       id: person.userId,
       name: person.displayName,
+      accent: colorOf(person.userId),
+      mine: !isOther,
+      hintFrom: { label: isOther ? 'da te' : `da ${other?.displayName ?? 'chi vive con te'}`, accent: colorOf(from) },
       notches: bottleNotches(
         todayEntries.filter((e) => e.done_by === person.userId),
         person.todayCapacity,
@@ -341,55 +331,39 @@ export function FaccendeShell({
     }
   })
 
-  function handle3DUnavailable() {
-    setBottleView('2d')
-    toast.error('Su questo dispositivo le bottiglie in 3D non si riescono a disegnare: torno al 2D.')
-  }
+  // Quante tacche vuote restano sopra la bottiglia più piena: è lì che passa la
+  // linea. A bottiglie vuote non c'è niente da confrontare.
+  const lineAt = todayEntries.length > 0
+    ? Math.min(...bottles.map((b) => b.notches.length - b.notches.filter((n) => n.entry).length))
+    : null
 
   return (
-    <div className="flex flex-col gap-6 px-4 pt-6 pb-24 lg:pb-8">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
-        <div className="flex w-full items-center gap-3">
-          <h1 className="min-w-0 flex-1 font-display text-3xl font-semibold text-foreground">Faccende di casa</h1>
-          <HeaderActions />
-        </div>
-        {/* Sempre a destra, anche quando va a capo: il bottone dei sensori gli sta a sinistra. */}
-        <div className="relative ml-auto">
-          {/* In posizione assoluta: quando compare non sposta niente. */}
-          <div className="absolute top-1/2 right-full mr-2 -translate-y-1/2">
-            <TiltPrompt />
-          </div>
-          <BottleViewToggle view={view} onChange={setBottleView} onPreload3D={preloadBottles3D} />
-        </div>
-      </header>
+    <div className="flex flex-col gap-4 px-4">
+      <PageHeader title="Faccende" />
 
-      {/* Su desktop due colonne, come la home: le bottiglie a sinistra, ferme mentre si
-          scorrono i giorni scorsi, e tutto il resto a destra. Le bottiglie hanno una
-          larghezza massima: allargate, la spalla disegnata in SVG si deformerebbe. */}
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {/* Su desktop due colonne: le bottiglie a sinistra, il resto a destra. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-3 lg:sticky lg:top-6">
-          {view === '3d' ? (
-            <ChoreBottles3D
-              bottles={bottles}
-              onEntryTap={handleEntryTap}
-              onHintTap={handleHintTap}
-              onUnavailable={handle3DUnavailable}
-            />
-          ) : (
-            <div className="mx-auto grid w-full max-w-md grid-cols-2 items-start gap-4 sm:gap-8">
-              {bottles.map((bottle) => (
-                <ChoreBottle
-                  key={bottle.id}
-                  name={bottle.name}
-                  notches={bottle.notches}
-                  onEntryTap={handleEntryTap}
-                  onHintTap={handleHintTap}
-                  onAdd={bottle.onAdd}
-                  addLabel={bottle.addLabel}
-                />
-              ))}
-            </div>
-          )}
+          <div className="relative mx-auto grid w-full max-w-md grid-cols-2 items-start gap-x-7 px-2.5 min-[420px]:gap-x-10">
+            {bottles.map((bottle) => (
+              <ChoreBottle
+                key={bottle.id}
+                name={bottle.name}
+                notches={bottle.notches}
+                accent={bottle.accent}
+                mine={bottle.mine}
+                hintFrom={bottle.hintFrom}
+                onEntryTap={handleEntryTap}
+                onHintTap={handleHintTap}
+                onAdd={bottle.onAdd}
+                addLabel={bottle.addLabel}
+              />
+            ))}
+            {lineAt !== null && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-foreground transition-[top] duration-500"
+                style={{ top: NOTCHES_TOP + lineAt * NOTCH_PX - 1 }} />
+            )}
+          </div>
 
           {/* Suggerimenti rimasti senza tacca: la bottiglia si è riempita dopo che sono arrivati. */}
           {people.map((person) => {
@@ -399,17 +373,18 @@ export function FaccendeShell({
               hintsFor(person.userId),
             )
             if (extra.length === 0) return null
+            const from = person.userId === viewerId ? other?.userId : viewerId
             return (
-              <div key={person.userId} className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted">
+              <div key={person.userId} data-accent={colorOf(from)} className="flex flex-wrap items-center justify-center gap-1.5 text-detail text-muted">
                 <span>Non ci stanno più nella bottiglia di {person.displayName}:</span>
                 {extra.map((hint) => (
                   <button
                     key={hint.id}
                     type="button"
                     onClick={() => handleHintTap(hint)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-accent/50 px-3 text-accent-soft/80"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-dashed border-accent-mid bg-surface px-3 text-sm font-semibold text-foreground"
                   >
-                    <Lightbulb className="size-3" aria-hidden />
+                    <Lightbulb className="size-4" aria-hidden />
                     {hint.name}
                   </button>
                 ))}
@@ -418,81 +393,88 @@ export function FaccendeShell({
           })}
         </div>
 
-        <div className="flex flex-col gap-6">
-          <Card
-            role="status"
-            className={cn(
-              'flex flex-col gap-1 px-5 py-4 text-center',
-              message.kind === 'pari' && 'bg-accent-muted/60',
-            )}
-          >
-            <p className="font-display text-xl font-semibold text-foreground">
-              {message.kind === 'pari' ? `😊 ${message.title}` : message.title}
-            </p>
-            {message.details.map((line) => (
+        <div className="flex flex-col gap-2">
+          <Card role="status" className="px-4 py-3.5">
+            <p className="font-display text-[1.375rem] leading-7 font-bold tracking-[-.02em]">{message.title}</p>
+            {(message.kind === 'pari' ? ['Stesso livello, anche contando i giorni scorsi.'] : message.details).map((line) => (
               <p key={line} className="text-sm text-muted">{line}</p>
             ))}
           </Card>
 
-          <div className="flex flex-col gap-3">
-            <Button size="lg" onClick={() => openSheet(viewerId)} className="w-full">
-              <Plus className="size-5" aria-hidden />
-              Ho fatto una faccenda
-            </Button>
-            {other && (
-              <Button variant="secondary" onClick={() => openSheet(other.userId, 'suggerisci')} className="w-full">
-                <Lightbulb className="size-5" aria-hidden />
-                Suggerisci a {other.displayName}
-              </Button>
-            )}
-          </div>
-
           {pastDays.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="px-1 text-sm font-semibold text-muted">Giorni scorsi</h2>
-              {pastDays.map((day) => (
-                <Card key={day} className="flex flex-col gap-3 px-4 py-4">
-                  <p className="text-sm font-semibold text-foreground first-letter:uppercase">
-                    {day === shiftDay(today, -1) ? 'Ieri' : DAY_LABEL.format(new Date(`${day}T12:00:00Z`))}
-                  </p>
-                  {people.map((person) => {
-                    const done = shownEntries.filter((e) => e.done_on === day && e.done_by === person.userId)
-                    return (
-                      <div key={person.userId} className="flex flex-col gap-1.5">
-                        <span className="text-xs font-medium text-muted">
-                          {person.displayName} · {done.length}
-                        </span>
-                        {done.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {done.map((e) => (
-                              <button
-                                key={e.id}
-                                type="button"
-                                onClick={() => handleEntryTap(e)}
-                                className="min-h-11 rounded-full bg-surface-raised px-3 text-sm text-foreground active:scale-[0.97]"
-                              >
-                                {e.name}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </Card>
-              ))}
-            </section>
+            <button type="button" onClick={() => setPastOpen(true)} aria-haspopup="dialog"
+              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-1 text-sm font-bold active:bg-surface-raised">
+              <span>Ieri</span>
+              <span className="flex min-w-0 items-center gap-1 text-muted tabular-nums">
+                <span className="truncate">{people.map((p) => `${p.displayName} ${countOn(p.userId, yesterday)}`).join(', ')}</span>
+                <ChevronRight className="size-4.5 shrink-0" strokeWidth={2.2} aria-hidden />
+              </span>
+            </button>
           )}
         </div>
       </div>
 
+      <div className="action-strip">
+        <div className="flex gap-2.5">
+          <Button size="lg" className="flex-1" onClick={() => openSheet(viewerId)}>
+            <Check className="size-5.5" strokeWidth={2.5} aria-hidden />
+            Ho fatto…
+          </Button>
+          {other && (
+            <Button size="lg" variant="secondary" data-accent={colorOf(other.userId)} className="flex-1 px-3 text-row"
+              aria-label={`Suggerisci una faccenda a ${other.displayName}`}
+              onClick={() => openSheet(other.userId, 'suggerisci')}>
+              <Lightbulb className="size-5" aria-hidden />
+              Suggerisci
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Sheet open={pastOpen} onOpenChange={setPastOpen} title="Giorni scorsi">
+        <div className="flex flex-col gap-5 px-4 pt-1">
+          {pastDays.map((day) => (
+            <section key={day} className="flex flex-col gap-2">
+              <h3 className="px-1 text-sm font-extrabold first-letter:uppercase">
+                {day === yesterday ? 'Ieri' : DAY_LABEL.format(new Date(`${day}T12:00:00Z`))}
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {people.map((person) => {
+                  const done = shownEntries.filter((e) => e.done_on === day && e.done_by === person.userId)
+                  return (
+                    <div key={person.userId} data-accent={colorOf(person.userId)} className="flex min-w-0 flex-col gap-1.5">
+                      <span className="flex items-center gap-1.5 px-1 text-detail font-semibold text-muted">
+                        <span aria-hidden className="size-2.5 rounded-full bg-accent" />
+                        <span className="truncate">{person.displayName}, {done.length}</span>
+                      </span>
+                      {done.map((e) => (
+                        <button
+                          key={e.id}
+                          type="button"
+                          onClick={() => {
+                            setPastOpen(false)
+                            handleEntryTap(e)
+                          }}
+                          className="min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] active:bg-surface-raised"
+                        >
+                          {e.name}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </Sheet>
       <AddChoreSheet
         key={sheetKey}
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         people={people.map((p) => ({
           id: p.userId,
-          label: p.userId === viewerId ? `Io (${p.displayName})` : p.displayName,
+          label: p.userId === viewerId ? 'Io' : p.displayName,
           fullToday: todayEntries.filter((e) => e.done_by === p.userId).length >= p.todayCapacity,
           hintRoom:
             p.todayCapacity -
@@ -500,7 +482,7 @@ export function FaccendeShell({
             hintsFor(p.userId).length,
         }))}
         viewerId={viewerId}
-        initialMode={sheetMode}
+        mode={sheetMode}
         initialDoneBy={sheetDoneBy}
         recent={suggestions}
         custom={customPresets}

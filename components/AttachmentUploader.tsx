@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Paperclip, X, FileText } from 'lucide-react'
+import { Camera, FileText, Paperclip, X } from 'lucide-react'
 import { Spinner } from '@/components/ui/Spinner'
 import { toast } from '@/lib/toast'
 import {
@@ -13,7 +13,6 @@ import {
   isImageMime,
 } from '@/lib/attachments'
 import { formatBytes } from '@/lib/fmt'
-import { cn } from '@/lib/utils'
 
 const ACCEPT = ACCEPTED_MIME.join(',')
 
@@ -34,19 +33,18 @@ type ImmediateProps = {
 
 type Props = DeferredProps | ImmediateProps
 
+const PICK = 'flex min-h-15 flex-1 flex-col items-center justify-center gap-1 rounded-field bg-surface px-3 py-2.5 text-sm font-bold active:bg-surface-raised disabled:opacity-50'
+
 export function AttachmentUploader(props: Props) {
   const router = useRouter()
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
 
   const existingCount =
     props.mode === 'deferred' ? props.files.length : props.existingCount
   const remaining = MAX_FILES - existingCount
   const blocked = !!props.disabled || uploading || remaining <= 0
-
-  function openPicker() {
-    inputRef.current?.click()
-  }
 
   async function handleSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(e.target.files ?? [])
@@ -69,52 +67,37 @@ export function AttachmentUploader(props: Props) {
     const okCount = results.filter((r) => r.ok).length
     const failCount = results.length - okCount
     if (okCount > 0) {
-      toast.success(okCount === 1 ? 'Allegato caricato.' : `${okCount} allegati caricati.`)
+      toast.success(okCount === 1 ? 'Allegato caricato' : `${okCount} allegati caricati`)
     }
     if (failCount > 0) {
       toast.error(
         failCount === 1
-          ? 'Un allegato non è stato caricato.'
-          : `${failCount} allegati non caricati.`,
+          ? 'Un allegato non è stato caricato. Riprova.'
+          : `${failCount} allegati non sono stati caricati. Riprova.`,
       )
     }
     router.refresh()
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <input
-        ref={inputRef}
-        type="file"
-        accept={ACCEPT}
-        multiple
-        className="hidden"
-        onChange={handleSelect}
-      />
+    <div className="flex flex-col gap-2">
+      {/* Due ingressi separati: con `capture` il telefono apre subito la
+          fotocamera, senza passare dalla scelta fra galleria e file. */}
+      <input ref={cameraRef} type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={handleSelect} />
+      <input ref={fileRef} type="file" accept={ACCEPT} multiple className="hidden" onChange={handleSelect} />
 
-      <button
-        type="button"
-        onClick={openPicker}
-        disabled={blocked}
-        className={cn(
-          'flex h-11 items-center justify-center gap-2 rounded-2xl border border-dashed border-border',
-          'bg-surface text-sm font-medium text-muted',
-          'transition-[border-color,color,transform] duration-150 active:scale-[0.98]',
-          'hover:border-accent/50 hover:text-foreground',
-          'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
-        )}
-      >
-        {uploading ? (
-          <Spinner size="sm" />
-        ) : (
-          <Paperclip className="size-4" />
-        )}
-        {remaining <= 0
-          ? `Massimo ${MAX_FILES} allegati`
-          : uploading
-            ? 'Caricamento…'
-            : 'Aggiungi allegato'}
-      </button>
+      {uploading ? (
+        <p role="status" className="flex min-h-15 items-center justify-center gap-2.5 rounded-field bg-surface text-sm font-bold"><Spinner size="sm" />Caricamento…</p>
+      ) : (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => cameraRef.current?.click()} disabled={blocked} className={`${PICK} pointer-fine:hidden`}>
+            <Camera className="size-5" aria-hidden />Fotografa
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={blocked} className={PICK}>
+            <Paperclip className="size-5" aria-hidden />Scegli un file
+          </button>
+        </div>
+      )}
 
       {props.mode === 'deferred' && props.files.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -123,30 +106,21 @@ export function AttachmentUploader(props: Props) {
               key={`${file.name}-${i}`}
               file={file}
               disabled={props.disabled}
-              onRemove={() =>
-                props.onFilesChange(props.files.filter((_, idx) => idx !== i))
-              }
+              onRemove={() => props.onFilesChange(props.files.filter((_, idx) => idx !== i))}
             />
           ))}
         </ul>
       )}
 
-      <p className="text-xs text-muted">
-        JPG, PNG o PDF · max {MAX_FILES} file da 10 MB
+      <p className="px-1 text-detail text-muted">
+        {remaining <= 0 ? `Hai già ${MAX_FILES} allegati, il massimo.` : `JPG, PNG o PDF, fino a ${MAX_FILES} file da 10 MB.`}
+        {props.mode === 'immediate' && existingCount > 0 && remaining > 0 && ` Già allegati: ${existingCount}.`}
       </p>
     </div>
   )
 }
 
-function PendingRow({
-  file,
-  onRemove,
-  disabled,
-}: {
-  file: File
-  onRemove: () => void
-  disabled?: boolean
-}) {
+function PendingRow({ file, onRemove, disabled }: { file: File; onRemove: () => void; disabled?: boolean }) {
   const previewUrl = useMemo(
     () => (isImageMime(file.type) ? URL.createObjectURL(file) : null),
     [file],
@@ -158,27 +132,22 @@ function PendingRow({
   }, [previewUrl])
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl glass-card px-3 py-2">
+    <li className="flex items-center gap-3 rounded-field bg-surface py-1.5 pr-1 pl-2">
       <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-raised">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={previewUrl} alt="" className="size-full object-cover" />
         ) : (
-          <FileText className="size-5 text-muted" />
+          <FileText className="size-5 text-muted" aria-hidden />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
+        <p className="truncate text-sm font-bold">{file.name}</p>
         <p className="text-xs text-muted tabular-nums">{formatBytes(file.size)}</p>
       </div>
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={disabled}
-        aria-label="Rimuovi allegato"
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors disabled:opacity-50"
-      >
-        <X className="size-4" />
+      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`Togli ${file.name}`}
+        className="flex size-11 shrink-0 items-center justify-center rounded-full active:bg-surface-raised disabled:opacity-50">
+        <X className="size-5" aria-hidden />
       </button>
     </li>
   )

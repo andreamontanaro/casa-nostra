@@ -22,66 +22,20 @@ export function selectionContribution(items: readonly SpendingItem[]): number {
 }
 
 /**
- * Categoria fittizia della fetta di coda dell'anello: non esiste nel database.
- * Vive qui, e non in lib/fmt.ts, perche' questo modulo resta senza import —
- * i test lo transpilano da solo (vedi tests/load-ts.mjs).
+ * Le due parti del saldo, in euro: quanto devi perché ha pagato l'altra
+ * persona, quanto ricevi perché hai pagato tu. Somma i contributi già
+ * calcolati dal database, quindi `credit - owed` è sempre la `net_position`
+ * della vista: la barra in cima a Oggi la spiega, non la ricalcola.
  */
-export const RING_OTHER = '__altre__'
-
-/**
- * Fette dell'anello. Le categorie sono 9, ma una palette categorica non regge
- * 9 tinte distinguibili — nemmeno per chi ha visione tricromatica piena — e
- * inventare hue sempre piu' vicini peggiora solo la lettura. Oltre le prime
- * `max` posizioni la coda confluisce in un'unica fetta grigia "Altre
- * categorie", che e' la convenzione dataviz per "Other".
- *
- * Il dettaglio completo per categoria resta intatto: le liste e i filtri
- * continuano a usare categoryTotals(), questa funzione serve solo al disegno.
- */
-export function ringSegments(categories: readonly CategoryTotal[], max = 6): CategoryTotal[] {
-  if (categories.length <= max) return [...categories]
-  const tail = categories.slice(max - 1)
-  const sum = (pick: (item: CategoryTotal) => number) =>
-    tail.reduce((acc, item) => acc + Math.round(pick(item) * 100), 0) / 100
-  return [
-    ...categories.slice(0, max - 1),
-    {
-      category: RING_OTHER,
-      total: sum((item) => item.total),
-      contribution: sum((item) => item.contribution),
-      count: tail.reduce((acc, item) => acc + item.count, 0),
-    },
-  ]
-}
-
-export interface RingArc extends CategoryTotal {
-  /** Quota del totale, in centesimi di giro (0–100). */
-  share: number
-  /** Dove inizia la fetta, in centesimi di giro dall'inizio. */
-  offset: number
-  /** Quanto è lunga disegnata: la quota meno un piccolo stacco dalla successiva. */
-  length: number
-}
-
-/**
- * Le fette come tratti su un giro lungo 100 (`pathLength="100"`). Le usa
- * l'anello, e la barra in cui l'anello si srotola scorrendo la home: stesse
- * misure, così il passaggio dall'uno all'altra non fa scatti.
- */
-export function ringArcs(categories: readonly CategoryTotal[]): RingArc[] {
-  const total = categories.reduce((sum, item) => sum + Math.round(item.total * 100), 0) / 100
-  let offset = 0
-  return categories.map((item) => {
-    const share = total > 0 ? item.total / total * 100 : 0
-    const arc = {
-      ...item,
-      share,
-      offset,
-      length: Math.max(0, share - (categories.length > 1 ? Math.min(1, share * .12) : 0)),
-    }
-    offset += share
-    return arc
-  })
+export function balanceParts(items: readonly { my_contribution?: number }[]): { owed: number; credit: number } {
+  let owed = 0
+  let credit = 0
+  for (const { my_contribution = 0 } of items) {
+    const cents = Math.round(my_contribution * 100)
+    if (cents < 0) owed -= cents
+    else credit += cents
+  }
+  return { owed: owed / 100, credit: credit / 100 }
 }
 
 // ------------------------------------------------------------

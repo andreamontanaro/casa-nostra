@@ -1,30 +1,26 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { CircleCheck, CloudOff, Info, ShieldAlert, TriangleAlert, Unplug, ZapOff } from 'lucide-react'
-import { ApplianceList } from '@/components/energy/ApplianceList'
+import { ChevronRight, CloudOff, Info, ShieldAlert, TriangleAlert, Unplug, ZapOff } from 'lucide-react'
+import { ApplianceList, byConsumption } from '@/components/energy/ApplianceList'
 import { DailyBars } from '@/components/energy/DailyBars'
-import { PowerBattery } from '@/components/energy/PowerBattery'
 import { PowerHistoryChart } from '@/components/energy/PowerHistoryChart'
-import { Card } from '@/components/ui/Card'
+import { PowerMeter } from '@/components/energy/PowerMeter'
+import { PageHeader } from '@/components/HeaderActions'
+import { Card, Panel } from '@/components/ui/Card'
+import { ListRow } from '@/components/ui/ListRow'
+import { Sheet } from '@/components/ui/Sheet'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { formatDateTime } from '@/lib/fmt'
-import type { EnergySnapshot, EnergyStatus, LoadNotice } from '@/lib/energy/readings'
-import { cn } from '@/lib/utils'
-import { HeaderActions } from '@/components/HeaderActions'
-
+import { formatDateShort, formatDateTime, formatTime } from '@/lib/fmt'
+import type { EnergyDetails, EnergySnapshot, EnergyStatus, LoadNotice } from '@/lib/energy/readings'
 /** Ogni quanto si chiede la potenza, a pagina aperta e visibile. */
 const POLL_MS = 15_000
 /** Tetto dell'attesa tra un tentativo e l'altro quando Fastweb non risponde. */
 const MAX_WAIT_MS = 5 * 60_000
 /** Focus e ritorno in rete non fanno partire richieste più fitte di così. */
 const MIN_GAP_MS = 5_000
-/** Avvisi in vista; gli altri stanno in un elenco da aprire. */
-const VISIBLE_NOTICES = 3
 /** Una lettura più vecchia di così si mostra attenuata, con l'ora. */
 const STALE_MS = 2 * 60_000
-
-const TIME = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' })
 
 const STATUSES: EnergyStatus[] = ['ok', 'spento', 'captcha', 'rifiutato', 'errore']
 
@@ -32,15 +28,15 @@ function isSnapshot(value: unknown): value is EnergySnapshot {
   return typeof value === 'object' && value !== null && STATUSES.includes((value as EnergySnapshot).status)
 }
 
-/** «adesso», «12 s fa», «3 min fa», poi l'ora. */
+/** «adesso», «12 secondi fa», «3 minuti fa», poi l'ora. */
 function agoLabel(iso: string, now: number): string {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
   if (seconds < 10) return 'adesso'
-  if (seconds < 60) return `${seconds} s fa`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min fa`
-  return `alle ${TIME.format(new Date(iso))}`
+  if (seconds < 60) return `${seconds} secondi fa`
+  if (seconds < 120) return 'un minuto fa'
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} minuti fa`
+  return `alle ${formatTime(iso)}`
 }
-
 /**
  * Tiene aggiornata la lettura: ogni 15 s chiede `/api/energia`, solo a pagina
  * visibile e in rete, una richiesta alla volta. Al ritorno nella pagina chiede
@@ -131,7 +127,7 @@ function useNow() {
 }
 
 function StatusNotice({ snapshot }: { snapshot: EnergySnapshot }) {
-  const retry = snapshot.retryAt ? `alle ${TIME.format(new Date(snapshot.retryAt))}` : 'tra poco'
+  const retry = snapshot.retryAt ? `alle ${formatTime(snapshot.retryAt)}` : 'tra poco'
   const notice = {
     ok: null,
     spento: { Icon: Info, text: 'Il collegamento con Fastweb Power Control non è ancora configurato.' },
@@ -141,69 +137,56 @@ function StatusNotice({ snapshot }: { snapshot: EnergySnapshot }) {
   }[snapshot.status]
   if (!notice) return null
   return (
-    <div role="status" className="flex items-start gap-3 rounded-3xl glass-card p-4 text-sm">
-      <notice.Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+    <Card role="status" className="flex items-start gap-3 px-4 py-3.5 text-sm">
+      <notice.Icon className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
       <p>{notice.text}</p>
-    </div>
+    </Card>
   )
 }
 
 export function EnergiaShell({ initial }: { initial: EnergySnapshot }) {
   const { snapshot, loading, fetched } = useEnergyPolling(initial)
   const now = useNow()
+  const [open, setOpen] = useState<'apparecchi' | 'avvisi' | null>(null)
   const { realtime, realtimeAt, details } = snapshot
   const stale = now !== null && realtimeAt !== null && now - Date.parse(realtimeAt) > STALE_MS
   const live = snapshot.status === 'ok' && !stale && realtime !== null
+  const appliances = details ? byConsumption(details.appliances) : []
 
   return (
-    <div className="space-y-5 px-4 pt-6 pb-24 lg:pb-8">
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <div className="flex w-full items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-3xl font-semibold">Energia</h1>
-            <p className="text-sm text-muted">Fastweb Power Control</p>
-          </div>
-          <HeaderActions />
-        </div>
-        {realtimeAt && now !== null && (
-          <p className="flex min-h-6 items-center gap-2 text-xs text-muted" aria-live="off">
-            <span
-              aria-hidden
-              className={cn('size-2 rounded-full', live ? 'bg-accent motion-safe:animate-pulse' : 'bg-border-strong')}
-            />
-            {live ? 'In diretta' : 'Ultima lettura'} · {agoLabel(realtimeAt, now)}
-            {loading && <span className="sr-only">, aggiornamento in corso</span>}
-          </p>
-        )}
-      </header>
+    <div className="flex flex-col gap-3 px-4">
+      <PageHeader title="Energia" subtitle={snapshot.status === 'spento' ? undefined : (
+        <p className="tabular-nums">
+          {/* L'ora si conosce solo sul telefono: prima, lo spazio resta occupato. */}
+          {realtimeAt && now !== null ? `${live ? 'In diretta' : 'Ultima lettura'}, ${agoLabel(realtimeAt, now)}` : '\u00a0'}
+          {loading && <span className="sr-only">, aggiornamento in corso</span>}
+        </p>
+      )} />
 
       <StatusNotice snapshot={snapshot} />
 
       {details?.plugOnline === false && (
-        <div role="status" className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning-muted p-4 text-sm">
-          <Unplug className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <div role="status" className="flex items-start gap-3 rounded-card bg-warning-muted px-4 py-3.5 text-sm text-warning-soft">
+          <Unplug className="mt-0.5 size-5 shrink-0" aria-hidden />
           <p>La presa Power Control non risponde: controlla che sia collegata e accesa. Finché non torna, le letture si fermano.</p>
         </div>
       )}
 
       {snapshot.status !== 'spento' && (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          <Card className="p-5 lg:col-span-2">
-            <h2 className="mb-3 text-sm font-semibold">Consumo in tempo reale</h2>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Card className="px-4 py-4.5 lg:col-span-2">
             {realtime ? (
-              <PowerBattery reading={realtime} stale={stale || snapshot.status !== 'ok'} />
+              <PowerMeter reading={realtime} stale={stale || snapshot.status !== 'ok'} />
             ) : (
               <div aria-hidden>
-                <Skeleton className="h-9 w-32 rounded-lg" />
-                <Skeleton className="mt-2 h-4 w-44" />
-                <Skeleton className="mt-5 h-24 rounded-[22px]" />
+                <Skeleton className="h-4 w-44 rounded-md" />
+                <Skeleton className="mt-2 h-12 w-36" />
+                <Skeleton className="mt-3.5 h-8.5 rounded-[9px]" />
               </div>
             )}
           </Card>
 
-          <Card className="min-w-0 p-5 lg:col-span-2">
-            <h2 className="text-sm font-semibold">Ultime 6 ore</h2>
-            <p className="mt-1 mb-4 text-xs text-muted">Potenza minuto per minuto, da Power Control</p>
+          <Card className="min-w-0 p-4">
             {snapshot.history?.points.length ? (
               <PowerHistoryChart
                 history={snapshot.history}
@@ -212,94 +195,79 @@ export function EnergiaShell({ initial }: { initial: EnergySnapshot }) {
                 stale={stale || snapshot.status !== 'ok'}
               />
             ) : (
-              <EmptyDetails loaded={fetched || snapshot.historyAt !== null} text="Fastweb non ha ancora la potenza delle ultime ore." />
+              <EmptyCard title="Ultime 6 ore" loaded={fetched || snapshot.historyAt !== null} text="Fastweb non ha ancora la potenza delle ultime ore." />
             )}
           </Card>
 
-          <Card className="min-w-0 p-5">
-            <h2 className="text-sm font-semibold">Ultimi 7 giorni</h2>
+          <Card className="min-w-0 p-4">
             {details?.days.length ? (
-              <div className="mt-3">
-                <DailyBars days={details.days} weekKwh={details.weekKwh} previousWeekKwh={details.previousWeekKwh} />
-              </div>
+              <DailyBars days={details.days} weekKwh={details.weekKwh} previousWeekKwh={details.previousWeekKwh} />
             ) : (
-              <EmptyDetails loaded={details !== null} text="Fastweb non ha ancora consumi giornalieri da mostrare." />
+              <EmptyCard title="Ultimi 7 giorni" loaded={details !== null} text="Fastweb non ha ancora consumi giornalieri da mostrare." />
             )}
           </Card>
 
-          <Card className="min-w-0 p-5">
-            <h2 className="text-sm font-semibold">Per apparecchio</h2>
-            <p className="mt-1 mb-4 text-xs text-muted">Stima di Fastweb sugli ultimi 7 giorni</p>
-            {details?.appliances.length ? (
-              <ApplianceList appliances={details.appliances} />
-            ) : (
-              <EmptyDetails loaded={details !== null} text="Fastweb non ha ancora riconosciuto gli apparecchi di casa." />
-            )}
-          </Card>
-
-          <Card className="min-w-0 p-5 lg:col-span-2">
-            <h2 className="text-sm font-semibold">Avvisi di distacco</h2>
-            <p className="mt-1 text-xs text-muted">Interruzioni e distacchi registrati da Power Control</p>
-            {details?.notices.length ? (
-              <>
-                <NoticeList notices={details.notices.slice(0, VISIBLE_NOTICES)} className="mt-2" />
-                {details.notices.length > VISIBLE_NOTICES && (
-                  <details>
-                    <summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold">
-                      {details.notices.length - VISIBLE_NOTICES === 1 ? 'Un altro avviso' : `Altri ${details.notices.length - VISIBLE_NOTICES} avvisi`}
-                    </summary>
-                    <NoticeList notices={details.notices.slice(VISIBLE_NOTICES)} />
-                  </details>
-                )}
-              </>
-            ) : details ? (
-              <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-                <CircleCheck className="size-4 shrink-0 text-accent" aria-hidden />
-                Nessun avviso: il contatore non ha staccato.
-              </p>
-            ) : (
-              <EmptyDetails loaded={false} text="" />
-            )}
-          </Card>
+          {details && (
+            <Panel className="lg:col-span-2">
+              <ListRow title="Per apparecchio" onClick={appliances.length ? () => setOpen('apparecchi') : undefined}
+                subtitle={appliances.length ? appliances.slice(0, 3).map((a) => a.name).join(', ') : 'Fastweb non li ha ancora riconosciuti'}
+                trailing={appliances.length > 0 && <Chevron />} />
+              <ListRow title="Avvisi di distacco" onClick={details.notices.length ? () => setOpen('avvisi') : undefined}
+                subtitle={noticesSummary(details)} trailing={details.notices.length > 0 && <Chevron />} />
+            </Panel>
+          )}
         </div>
       )}
 
-      <p className="text-xs leading-relaxed text-muted">
-        La potenza si aggiorna ogni 15 secondi mentre questa pagina è aperta, il grafico delle 6 ore ogni minuto, i consumi ogni mezz’ora.
-        {details?.plugOnline === true && ' La presa Power Control è collegata.'}
-      </p>
+      {snapshot.status !== 'spento' && (
+        <p className="px-1 text-detail text-muted">
+          Letture di Fastweb Power Control. La potenza si aggiorna ogni 15 secondi mentre questa pagina è aperta, i consumi ogni mezz’ora.
+        </p>
+      )}
+
+      <Sheet open={open === 'apparecchi'} onOpenChange={() => setOpen(null)} title="Per apparecchio" description="Stima di Fastweb sugli ultimi 7 giorni.">
+        <div className="mx-4 rounded-card bg-surface p-4"><ApplianceList appliances={appliances} /></div>
+      </Sheet>
+      <Sheet open={open === 'avvisi'} onOpenChange={() => setOpen(null)} title="Avvisi di distacco" description="Interruzioni e distacchi registrati da Power Control.">
+        <Panel className="mx-4"><NoticeList notices={details?.notices ?? []} /></Panel>
+      </Sheet>
     </div>
   )
 }
 
-function NoticeList({ notices, className }: { notices: LoadNotice[]; className?: string }) {
-  return (
-    <ul className={className}>
-      {notices.map((notice, i) => {
-        // Un'interruzione della rete non dipende da casa; il resto sì.
-        const Icon = notice.type === 'provider_disconnection' ? ZapOff : TriangleAlert
-        return (
-          <li key={`${notice.at}-${i}`} className="flex gap-3 py-3 text-sm">
-            <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
-            <div className="min-w-0">
-              <p className="font-medium">{notice.title}</p>
-              {notice.at && <p className="text-xs text-muted">{formatDateTime(notice.at)}</p>}
-              {notice.text && <p className="mt-1 text-muted">{notice.text}</p>}
-            </div>
-          </li>
-        )
-      })}
-    </ul>
-  )
+function Chevron() {
+  return <ChevronRight className="size-4.5 text-muted" strokeWidth={2.2} aria-hidden />
 }
 
-function EmptyDetails({ loaded, text }: { loaded: boolean; text: string }) {
-  if (loaded) return <p className="mt-3 text-sm text-muted">{text}</p>
+function noticesSummary({ notices }: EnergyDetails) {
+  if (!notices.length) return 'Nessuno: il contatore non ha staccato'
+  const last = notices.find((n) => n.at)?.at
+  return `${notices.length === 1 ? 'Uno' : notices.length}${last ? `, ${notices.length === 1 ? 'il' : 'l’ultimo il'} ${formatDateShort(last)}` : ''}`
+}
+
+function NoticeList({ notices }: { notices: LoadNotice[] }) {
+  return notices.map((notice, i) => {
+    // Un'interruzione della rete non dipende da casa; il resto sì.
+    const Icon = notice.type === 'provider_disconnection' ? ZapOff : TriangleAlert
+    return (
+      <div key={`${notice.at}-${i}`} className="flex gap-3 px-4 py-3 text-sm">
+        <Icon className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-row font-bold">{notice.title}</p>
+          {notice.at && <p className="text-detail text-muted">{formatDateTime(notice.at)}</p>}
+          {notice.text && <p className="mt-1 text-muted">{notice.text}</p>}
+        </div>
+      </div>
+    )
+  })
+}
+
+/** Una card senza dati: il perché, o l'attesa se la prima risposta non è ancora arrivata. */
+function EmptyCard({ title, loaded, text }: { title: string; loaded: boolean; text: string }) {
   return (
-    <div aria-hidden className="mt-4 space-y-3">
-      <Skeleton className="h-4 w-3/4" />
-      <Skeleton className="h-4 w-1/2" />
-      <Skeleton className="h-4 w-2/3" />
-    </div>
+    <>
+      <h2 className="text-row font-extrabold">{title}</h2>
+      {loaded ? <p className="mt-1.5 text-sm text-muted">{text}</p> : <Skeleton className="mt-4 h-30" />}
+    </>
   )
 }

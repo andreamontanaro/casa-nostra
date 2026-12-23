@@ -1,34 +1,20 @@
+import type { Accent } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
-export function initialsOf(name: string | null | undefined): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[1][0]).toUpperCase()
-}
+const sizes = { sm: 'size-7 text-xs', md: 'size-9 text-base', lg: 'size-12 text-[1.3125rem]' }
 
-interface AvatarProps {
+/** Il cerchio con l'iniziale, nel colore della persona. È decorativo: il nome sta accanto. */
+export function Avatar({ name, color, size = 'md', className }: {
   name: string | null | undefined
-  /** Tono pieno (accent) invece del bordo neutro — "questo sei tu" o "chi è coinvolto". */
-  highlighted?: boolean
-  size?: 'sm' | 'md'
+  /** Il colore di quella persona; senza, quello di chi guarda. */
+  color?: Accent
+  size?: keyof typeof sizes
   className?: string
-}
-
-/** Cerchio con le iniziali, riusabile nelle superfici dell'app. */
-export function Avatar({ name, highlighted = false, size = 'md', className }: AvatarProps) {
+}) {
   return (
-    <div
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-full font-semibold',
-        size === 'sm' ? 'size-7 text-[10px]' : 'size-9 text-xs',
-        highlighted
-          ? 'bg-accent text-accent-foreground'
-          : 'border border-border bg-surface text-muted',
-        className,
-      )}
-    >
-      {initialsOf(name)}
-    </div>
+    <span aria-hidden data-accent={color}
+      className={cn('flex shrink-0 items-center justify-center rounded-full bg-accent font-display font-bold leading-none text-accent-foreground', sizes[size], className)}>
+      {name?.trim().charAt(0).toUpperCase() || '?'}
+    </span>
   )
 }

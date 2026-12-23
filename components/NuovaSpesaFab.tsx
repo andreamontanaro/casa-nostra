@@ -1,74 +1,32 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { motion } from 'motion/react'
-import { Plus } from 'lucide-react'
-import { springSnappy } from '@/lib/motion'
-import { Sheet } from '@/components/ui/Sheet'
 import { ExpenseForm } from '@/app/(app)/spese/nuova/ExpenseForm'
-import { cn } from '@/lib/utils'
-import type { Tables } from '@/types/database'
+import { Fab } from '@/components/ui/Fab'
+import { FullSheetHeader, Sheet } from '@/components/ui/Sheet'
 import type { ExpenseSuggestion } from '@/lib/queries'
+import type { Tables } from '@/types/database'
 
-type Profile = Tables<'profiles'>
-
-interface NuovaSpesaFabProps {
-  profiles: Profile[]
+/** Il + di Oggi e di Spese: apre «Nuova spesa» a schermo intero. */
+export function NuovaSpesaFab({ profiles, currentUserId, suggestions = [], net = null }: {
+  profiles: Tables<'profiles'>[]
   currentUserId: string
   suggestions?: ExpenseSuggestion[]
-  // Apertura controllata dal parent (per CTA esterne, es. empty state). Se
-  // omessa, il componente gestisce lo stato internamente tramite il FAB.
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-}
-
-export function NuovaSpesaFab({
-  profiles,
-  currentUserId,
-  suggestions = [],
-  open: openProp,
-  onOpenChange,
-}: NuovaSpesaFabProps) {
+  net?: number | null
+}) {
   const saving = useRef(false)
-  const [openState, setOpenState] = useState(false)
-  const isControlled = openProp !== undefined
-  const open = isControlled ? openProp : openState
-  const setOpen = (o: boolean) => {
-    if (!o && saving.current) return
-    if (!isControlled) setOpenState(o)
-    onOpenChange?.(o)
-  }
+  const [open, setOpen] = useState(false)
 
   return (
     <>
-      {/* FAB → Sheet */}
-      <motion.button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Nuova spesa"
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ ...springSnappy, delay: 0.1 }}
-        whileTap={{ scale: 0.92 }}
-        className={cn(
-          'fixed app-fab z-30 hide-on-keyboard',
-          'flex size-14 items-center justify-center rounded-full',
-          'bg-accent text-accent-foreground',
-        )}
-      >
-        <Plus className="size-6" strokeWidth={2.5} />
-      </motion.button>
-
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        size="full"
-        title="Nuova spesa"
-      >
+      <Fab label="Nuova spesa" onClick={() => setOpen(true)} />
+      <Sheet open={open} onOpenChange={(next) => { if (next || !saving.current) setOpen(next) }} size="full" title="Nuova spesa">
         <ExpenseForm
           profiles={profiles}
           currentUserId={currentUserId}
           suggestions={suggestions}
+          net={net}
+          header={(action) => <FullSheetHeader title="Nuova spesa" action={action} />}
           onPendingChange={(pending) => { saving.current = pending }}
           onSuccess={() => { saving.current = false; setOpen(false) }}
         />

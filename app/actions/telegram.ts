@@ -1,13 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { isTelegramConfigured } from '@/lib/telegram/config'
 import { sendTelegramMessage } from '@/lib/telegram/api'
 import { settlementRequestedMessage } from '@/lib/telegram/notify'
 
 export type TelegramFormState = {
+  ok?: boolean
   error?: string
   fieldErrors?: Partial<Record<string, string>>
 }
@@ -60,7 +60,7 @@ export async function linkTelegramAccount(
   }
 
   revalidatePath('/impostazioni')
-  redirect(`/impostazioni?ok=${telegramUserId ? 'telegram-linked' : 'telegram-unlinked'}`)
+  return { ok: true }
 }
 
 export type RequestSettlementResult = { ok: true } | { ok: false; error: string }

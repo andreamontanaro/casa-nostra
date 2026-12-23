@@ -71,14 +71,14 @@ export function InstallControl() {
   const offer = useContext(Offer)
   if (!offer) return null
   if (typeof offer !== 'string') {
-    return <Button type="button" variant="outline" className="w-full" onClick={offer.install}><Download className="size-4" aria-hidden />Installa Casa Nostra</Button>
+    return <Button type="button" variant="secondary" className="w-full" onClick={offer.install}><Download className="size-5" aria-hidden />Installa Casa Nostra</Button>
   }
   return <details className="text-sm">
-    <summary className="flex min-h-11 list-none items-center justify-center gap-2 font-semibold text-accent [&::-webkit-details-marker]:hidden">
-      {offer === 'ios' ? <Share className="size-4" aria-hidden /> : <Download className="size-4" aria-hidden />}
+    <summary className="flex min-h-12 list-none items-center justify-center gap-2 rounded-field bg-accent-muted px-4 text-row font-bold text-accent-soft [&::-webkit-details-marker]:hidden">
+      {offer === 'ios' ? <Share className="size-5" aria-hidden /> : <Download className="size-5" aria-hidden />}
       Aggiungi alla schermata Home
     </summary>
-    <p className="px-2 pb-2 text-muted">
+    <p className="px-1 pt-2 text-muted">
       {offer === 'ios'
         ? 'In Safari tocca Condividi, poi “Aggiungi alla schermata Home”. Se disponibile, attiva “Apri come app web” e tocca “Aggiungi”.'
         : 'Apri il menu del browser e scegli “Installa app” o “Aggiungi alla schermata Home”, se disponibile.'}

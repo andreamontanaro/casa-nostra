@@ -16,6 +16,8 @@ interface AttachmentListProps {
   readOnly?: boolean
 }
 
+const ICON_BUTTON = 'flex size-11 shrink-0 items-center justify-center rounded-full active:bg-surface-raised'
+
 export function AttachmentList({ attachments, readOnly = false }: AttachmentListProps) {
   const router = useRouter()
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null)
@@ -32,7 +34,7 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
       setDeleteTarget(null)
       router.refresh()
     } catch {
-      toast.error("Errore durante l'eliminazione dell'allegato.")
+      toast.error('Non riesco a eliminare l’allegato. Riprova.')
     } finally {
       setDeleting(false)
     }
@@ -40,70 +42,37 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="grid grid-cols-2 gap-2.5">
         {attachments.map((a) => {
           const image = isImageMime(a.mime_type)
           return (
-            <li
-              key={a.id}
-              className="group relative flex flex-col overflow-hidden rounded-2xl glass-card"
-            >
+            <li key={a.id} className="relative flex flex-col overflow-hidden rounded-card bg-surface">
               {image && a.signed_url ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightbox({ url: a.signed_url!, name: a.file_name })
-                  }
-                  className="aspect-[4/3] w-full overflow-hidden bg-surface-raised"
-                >
+                <button type="button" onClick={() => setLightbox({ url: a.signed_url!, name: a.file_name })}
+                  className="aspect-[4/3] w-full overflow-hidden bg-surface-raised focus-visible:-outline-offset-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={a.signed_url}
-                    alt={a.file_name}
-                    className="size-full object-cover transition-transform duration-200 group-active:scale-95"
-                  />
+                  <img src={a.signed_url} alt={a.file_name} className="size-full object-cover" />
                 </button>
               ) : (
-                <a
-                  href={a.signed_url ?? '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex aspect-[4/3] w-full items-center justify-center bg-surface-raised"
-                >
-                  <FileText className="size-10 text-muted" />
+                <a href={a.signed_url ?? '#'} target="_blank" rel="noopener noreferrer" aria-label={`Apri ${a.file_name}`}
+                  className="flex aspect-[4/3] w-full items-center justify-center bg-surface-raised focus-visible:-outline-offset-3">
+                  <FileText className="size-10 text-muted" aria-hidden />
                 </a>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-2 sm:flex-nowrap">
-                <div className="min-w-0 basis-full sm:flex-1">
-                  <p className="truncate text-xs font-medium text-foreground">
-                    {a.file_name}
-                  </p>
-                  <p className="text-[11px] text-muted tabular-nums">
-                    {formatBytes(a.size_bytes)}
-                  </p>
+              <div className="flex items-center py-1.5 pr-1 pl-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-detail font-bold">{a.file_name}</p>
+                  <p className="text-xs text-muted tabular-nums">{formatBytes(a.size_bytes)}</p>
                 </div>
-                {a.signed_url && (
-                  <a
-                    href={a.signed_url}
-                    download={a.file_name}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Scarica allegato"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground transition-colors"
-                  >
-                    <Download className="size-4" />
-                  </a>
-                )}
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTarget(a)}
-                    aria-label="Elimina allegato"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="size-4" />
+                {!readOnly ? (
+                  <button type="button" onClick={() => setDeleteTarget(a)} aria-label={`Elimina ${a.file_name}`} className={ICON_BUTTON}>
+                    <Trash2 className="size-5" aria-hidden />
                   </button>
+                ) : a.signed_url && (
+                  <a href={a.signed_url} download={a.file_name} target="_blank" rel="noopener noreferrer" aria-label={`Scarica ${a.file_name}`} className={ICON_BUTTON}>
+                    <Download className="size-5" aria-hidden />
+                  </a>
                 )}
               </div>
             </li>
@@ -120,8 +89,8 @@ export function AttachmentList({ attachments, readOnly = false }: AttachmentList
       <Dialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title="Elimina allegato"
-        description="Sei sicuro di voler eliminare questo allegato? L'operazione non può essere annullata."
+        title="Eliminare l’allegato?"
+        description="Sparisce dalla spesa e non si può recuperare."
         confirmLabel="Elimina"
         confirmVariant="destructive"
         onConfirm={handleDelete}

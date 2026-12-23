@@ -38,14 +38,6 @@ export function historyScale(peakWatts: number, limitWatts: number): HistoryScal
   return { topWatts, ticks, showLimit }
 }
 
-/** Le ore piene tra `fromMs` e `toMs`. L'Italia è a un'ora intera da UTC: l'ora piena è la stessa. */
-export function hourTicks(fromMs: number, toMs: number): number[] {
-  const hour = 60 * 60_000
-  const ticks: number[] = []
-  for (let t = Math.ceil(fromMs / hour) * hour; t <= toMs; t += hour) ticks.push(t)
-  return ticks
-}
-
 /** L'indice del punto più vicino all'istante, per il cursore. -1 se non ci sono punti. */
 export function nearestIndex(points: PowerPoint[], atMs: number): number {
   if (!points.length) return -1

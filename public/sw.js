@@ -30,15 +30,17 @@ const offlineDocument = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f8f5ef" media="(prefers-color-scheme:light)">
-  <meta name="theme-color" content="#121b19" media="(prefers-color-scheme:dark)">
+  <meta name="theme-color" content="#f1f4f2" media="(prefers-color-scheme:light)">
+  <meta name="theme-color" content="#0e1512" media="(prefers-color-scheme:dark)">
   <title>Casa Nostra · Connessione assente</title>
   <style>
-    body{margin:0;min-height:100svh;display:grid;place-items:center;font:1rem/1.5 system-ui;color:#203b32;background:radial-gradient(ellipse at top right,#c6e5d9,transparent 70%),#f8f5ef}
-    main{margin:max(1.5rem,env(safe-area-inset-top),env(safe-area-inset-left),env(safe-area-inset-bottom));max-width:22rem;text-align:center;padding:2rem 1.5rem;border-radius:2rem;background:#fff9;box-shadow:inset 0 1px 1px #fff9,0 8px 32px #1232}
-    h1{font:600 1.9rem Georgia,serif;margin:1rem 0}
-    button{min-height:48px;padding:0 2rem;border:0;border-radius:2rem;font:inherit;font-weight:600;background:#176b5b;color:white}
-    @media(prefers-color-scheme:dark){body{color:#f4f0e8;background:#121b19}main{background:#1b2925}button{background:#94d5b8;color:#163c2d}}
+    :root{color-scheme:light dark}
+    body{margin:0;min-height:100svh;display:grid;place-items:center;font:1rem/1.5 system-ui;color:#15211c;background:#f1f4f2}
+    main{box-sizing:border-box;width:100%;max-width:26rem;padding:max(1.5rem,env(safe-area-inset-top)) max(1.5rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.5rem,env(safe-area-inset-left))}
+    h1{font-size:2rem;line-height:1.1;letter-spacing:-.03em;margin:.25rem 0 .75rem}
+    p{margin:0 0 1.5rem;color:#55635c}
+    button{width:100%;min-height:54px;border:0;border-radius:1rem;font:inherit;font-weight:700;background:#087e5f;color:#fff}
+    @media(prefers-color-scheme:dark){body{color:#edf3f0;background:#0e1512}p{color:#a3b2aa}button{background:#72dbb2;color:#0b2e23}}
   </style>
 </head>
 <body>

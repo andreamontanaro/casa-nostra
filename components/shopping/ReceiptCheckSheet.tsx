@@ -2,23 +2,21 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { Camera, Check, FileUp, ShoppingBasket } from 'lucide-react'
-import { Sheet } from '@/components/ui/Sheet'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { Spinner } from '@/components/ui/Spinner'
-import { createClient } from '@/lib/supabase/browser'
+import { Camera, Check, Paperclip } from 'lucide-react'
 import { checkReceiptAction } from '@/app/actions/shopping'
+import { Button } from '@/components/ui/Button'
+import { Card, Panel, SectionTitle } from '@/components/ui/Card'
+import { Sheet } from '@/components/ui/Sheet'
+import { Spinner } from '@/components/ui/Spinner'
+import { formatEur } from '@/lib/fmt'
 import {
   ACCEPTED_RECEIPT_MIME,
   RECEIPTS_BUCKET,
   buildReceiptPath,
   validateReceiptFile,
 } from '@/lib/shopping/receipts'
-import { formatEur } from '@/lib/fmt'
+import { createClient } from '@/lib/supabase/browser'
 import { toast } from '@/lib/toast'
-import { cn } from '@/lib/utils'
 
 type CheckResult = Awaited<ReturnType<typeof checkReceiptAction>>
 
@@ -64,45 +62,28 @@ export function ReceiptCheckSheet({ open, onOpenChange, sharedFile }: ReceiptChe
 
   async function checkFile(file: File) {
     const invalid = validateReceiptFile(file)
-    if (invalid) {
-      toast.error(invalid)
-      return
-    }
-
+    if (invalid) return void toast.error(invalid)
     if (working) return
     setPhase('uploading')
     setResult(null)
 
     try {
-    const supabase = createClient()
-    const path = buildReceiptPath(file.type)
-    const { error: uploadError } = await supabase.storage
-      .from(RECEIPTS_BUCKET)
-      .upload(path, file, { contentType: file.type, upsert: false })
+      const supabase = createClient()
+      const path = buildReceiptPath(file.type)
+      const { error: uploadError } = await supabase.storage
+        .from(RECEIPTS_BUCKET)
+        .upload(path, file, { contentType: file.type, upsert: false })
+      if (uploadError) return void toast.error('Non sono riuscito a caricare la foto. Riprova.')
 
-    if (uploadError) {
+      setPhase('reading')
+      const outcome = await checkReceiptAction({ storagePath: path, fileName: file.name, mimeType: file.type })
+      setResult(outcome)
+      if (outcome.ok) router.refresh()
+    } catch {
+      toast.error('Il controllo non è stato completato. Verifica la connessione e riprova.')
+    } finally {
       setPhase('idle')
-      toast.error('Non sono riuscito a caricare la foto. Riprova.')
-      return
     }
-
-    setPhase('reading')
-    const outcome = await checkReceiptAction({
-      storagePath: path,
-      fileName: file.name,
-      mimeType: file.type,
-    })
-
-    setPhase('idle')
-    setResult(outcome)
-
-    if (!outcome.ok) {
-      toast.error(outcome.error)
-      return
-    }
-    router.refresh()
-    } catch { toast.error('Il controllo non è stato completato. Verifica la connessione e riprova.') }
-    finally { setPhase('idle') }
   }
 
   // Ogni file condiviso si controlla una volta sola, anche se la sheet si
@@ -121,94 +102,54 @@ export function ReceiptCheckSheet({ open, onOpenChange, sharedFile }: ReceiptChe
     <Sheet
       open={open}
       onOpenChange={close}
-      title="Controllo scontrino"
-      description="Confronta lo scontrino con la lista e spunta i prodotti comprati."
-      size="auto"
+      title="Scontrino"
       footer={
         result?.ok ? (
-          <div className="space-y-2">
-            <Link href={`/spese/nuova?scontrino=${result.checkId}`} onClick={() => close(false)} className="flex min-h-13 items-center justify-center rounded-full glass-tint bg-accent px-4 py-3 font-semibold text-accent-foreground">Crea spesa da questo scontrino</Link>
-            <p className="text-center text-xs text-muted">Potrai controllare i dati prima di salvare.</p>
-            <Button className="w-full" variant="ghost" onClick={() => close(false)}>Torna alla lista</Button>
+          <div className="flex gap-2.5">
+            <Button variant="outline" size="lg" className="min-w-0 flex-1 px-3" onClick={() => close(false)}>Chiudi</Button>
+            <Button size="lg" className="min-w-0 flex-[1.4] px-3" onClick={() => { close(false); router.push(`/spese/nuova?scontrino=${result.checkId}`) }}>Segna la spesa</Button>
           </div>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button size="lg" onClick={() => cameraRef.current?.click()} disabled={working}><Camera className="size-5" />Scatta foto</Button>
-            <Button size="lg" variant="outline" onClick={() => inputRef.current?.click()} disabled={working}><FileUp className="size-5" />Scegli file</Button>
+          <div className="flex gap-2.5">
+            <Button size="lg" variant="outline" className="min-w-0 flex-1 px-3" onClick={() => inputRef.current?.click()} disabled={working}><Paperclip className="size-5" aria-hidden />Scegli file</Button>
+            <Button size="lg" className="min-w-0 flex-1 px-3 pointer-fine:hidden" onClick={() => cameraRef.current?.click()} disabled={working}><Camera className="size-5" aria-hidden />Fotografa</Button>
           </div>
         )
       }
     >
-      <input
-        ref={inputRef}
-        type="file"
-        accept={ACCEPTED_RECEIPT_MIME.join(',')}
-        className="hidden"
-        onChange={handleFile}
-      />
-
+      <input ref={inputRef} type="file" accept={ACCEPTED_RECEIPT_MIME.join(',')} className="hidden" onChange={handleFile} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile} />
-      <div className="flex flex-col gap-4 px-4 pb-4 pt-1">
+
+      <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
         {working && (
-          <Card tone="raised" role="status" className="flex items-center gap-3 px-4 py-6">
-            <Spinner size="sm" />
-            <span className="text-sm text-muted">
-              {phase === 'uploading' ? '1 di 2 · Caricamento della foto…' : '2 di 2 · Lettura e confronto con la lista…'}
-            </span>
+          <Card role="status" className="flex items-center gap-3 px-4 py-5 text-row font-bold">
+            <Spinner size="sm" />{phase === 'uploading' ? 'Carico la foto…' : 'Leggo lo scontrino e lo confronto con la lista…'}
           </Card>
         )}
 
-        {!result && phase === 'idle' && (
-          <p className="text-sm text-muted">
-            Inquadra tutto lo scontrino, dritto e con buona luce: i nomi dei prodotti sono
-            abbreviati e una foto storta si legge male. Funzionano anche i PDF.
+        {!result && !working && (
+          <p className="text-row text-muted">
+            Lo confronto con la lista e spunto quello che avete preso. Inquadralo tutto, dritto e con buona luce. Va bene anche un PDF.
           </p>
         )}
 
-        {result && !result.ok && (
-          <Card tone="raised" className="px-4 py-4">
-            <p className="text-sm text-destructive">{result.error}</p>
-          </Card>
-        )}
+        {result && !result.ok && !working && <p role="alert" className="rounded-field bg-warning-muted px-3.5 py-3 text-row font-semibold text-warning-soft">{result.error}</p>}
 
         {result?.ok && (
           <>
-            <Card tone="raised" className="flex flex-col gap-1 px-4 py-4">
-              <span className="text-sm font-semibold text-foreground">
-                {result.storeName ?? 'Scontrino controllato'}
-              </span>
-              <span className="text-xs text-muted">
-                {result.matched.length} spuntati · {result.missing.length} ancora da comprare
-                {result.receiptTotal !== null ? ` · totale ${formatEur(result.receiptTotal)}` : ''}
-              </span>
-            </Card>
-
-            <ResultGroup
-              title="Spuntati dalla lista"
-              icon={<Check className="size-4 text-positive" />}
-              empty="Nessun articolo della lista riconosciuto sullo scontrino."
-              items={result.matched.map((m) => ({ key: m.id, label: m.name, hint: m.receiptLine }))}
-              strike
-            />
-
-            <ResultGroup
-              title="Manca ancora"
-              icon={<ShoppingBasket className="size-4 text-muted" />}
-              empty="Niente: avete preso tutto quello che era in lista. 🎉"
-              items={result.missing.map((m) => ({
-                key: m.id,
-                label: m.name,
-                hint: m.quantity ?? undefined,
-              }))}
-            />
-
+            <div className="px-1">
+              <h3 className="font-display text-[1.375rem] leading-7 font-bold tracking-[-.02em]">{result.storeName ?? 'Scontrino letto'}</h3>
+              <p className="text-sm text-muted">{[result.receiptTotal !== null && formatEur(result.receiptTotal), `${result.matched.length} ${result.matched.length === 1 ? 'spuntata' : 'spuntate'}`, `${result.missing.length} ancora da prendere`].filter(Boolean).join(' · ')}</p>
+            </div>
+            <ResultGroup title="Spuntate dalla lista" done items={result.matched.map((m) => ({ key: m.id, label: m.name, hint: m.receiptLine }))}
+              empty="Sullo scontrino non ho riconosciuto niente della lista." />
+            <ResultGroup title="Mancano ancora" items={result.missing.map((m) => ({ key: m.id, label: m.name, hint: m.quantity ?? undefined }))}
+              empty="Niente: avete preso tutto." />
             {result.extraLines.length > 0 && (
-              <div className="flex flex-col gap-1.5">
-                <span className="px-1 text-label font-semibold uppercase tracking-wide text-muted">
-                  Sullo scontrino ma non in lista
-                </span>
-                <p className="px-1 text-xs text-muted">{result.extraLines.join(' · ')}</p>
-              </div>
+              <section className="flex flex-col gap-1">
+                <SectionTitle as="h3" title="Comprate ma non in lista" />
+                <p className="px-1 text-sm text-muted">{result.extraLines.join(', ')}</p>
+              </section>
             )}
           </>
         )}
@@ -217,44 +158,26 @@ export function ReceiptCheckSheet({ open, onOpenChange, sharedFile }: ReceiptChe
   )
 }
 
-function ResultGroup({
-  title,
-  icon,
-  items,
-  empty,
-  strike = false,
-}: {
+function ResultGroup({ title, items, empty, done = false }: {
   title: string
-  icon: React.ReactNode
   items: { key: string; label: string; hint?: string }[]
   empty: string
-  strike?: boolean
+  done?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1.5 px-1 text-label font-semibold uppercase tracking-wide text-muted">
-        {icon}
-        {title}
-      </span>
-      {items.length === 0 ? (
-        <p className="px-1 text-sm text-muted">{empty}</p>
-      ) : (
-        <Card tone="raised" className="overflow-hidden p-0">
+    <section className="flex flex-col gap-2">
+      <SectionTitle as="h3" title={title} />
+      {items.length === 0 ? <p className="px-1 text-sm text-muted">{empty}</p> : (
+        <Panel>
           {items.map((item) => (
-            <div key={item.key} className="flex items-baseline gap-2 px-4 py-2.5">
-              <span
-                className={cn(
-                  'text-sm text-foreground',
-                  strike && 'line-through text-muted',
-                )}
-              >
-                {item.label}
-              </span>
-              {item.hint && <span className="min-w-0 break-words text-xs text-muted">{item.hint}</span>}
+            <div key={item.key} className="flex min-h-12 items-center gap-2.5 px-3.5 py-2">
+              {done && <Check className="size-5 shrink-0 text-positive" strokeWidth={2.6} aria-hidden />}
+              <span className="min-w-0 flex-1 text-row font-bold break-words">{item.label}</span>
+              {item.hint && <span className="max-w-[50%] text-right text-detail break-words text-muted">{item.hint}</span>}
             </div>
           ))}
-        </Card>
+        </Panel>
       )}
-    </div>
+    </section>
   )
 }

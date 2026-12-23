@@ -6,6 +6,7 @@ import {
   getChoreHints,
   getCurrentUser,
   getCustomChorePresets,
+  getPeople,
   getRecentChoreNames,
 } from '@/lib/queries'
 import { FaccendeShell } from './FaccendeShell'
@@ -15,13 +16,14 @@ const HISTORY_DAYS = 7
 
 export default async function FaccendePage() {
   const today = todayISO()
-  const [user, balances, entries, suggestions, customPresets, hints] = await Promise.all([
+  const [user, balances, entries, suggestions, customPresets, hints, people] = await Promise.all([
     getCurrentUser(),
     getChoreBalance(),
     getChoreEntriesSince(shiftDay(today, -HISTORY_DAYS)),
     getRecentChoreNames(),
     getCustomChorePresets(),
     getChoreHints(today),
+    getPeople(),
   ])
 
   return (
@@ -33,6 +35,7 @@ export default async function FaccendePage() {
       suggestions={suggestions}
       customPresets={customPresets}
       hints={hints}
+      colors={people?.colors ?? {}}
     />
   )
 }

@@ -2,309 +2,287 @@
 @import "../node_modules/tw-animate-css/dist/tw-animate.css";
 
 
-/* ─── Design tokens ─────────────────────────────────────────── */
+/* ─── Design tokens ───────────────────────────────────────────
+   UI kit di dicembre 2026: superfici piene, neutri appena verdi, un colore per
+   persona. Le regole di uso stanno in docs/wiki/08-patterns.md. */
 
 :root {
-  /* Palette "menta e crema" (light).
-     Mapping ruoli M3 → alias storici del progetto:
-     surface → --background · surface-container-lowest → --surface
-     surface-container → --surface-raised · surface-container-high → --surface-sunken
-     primary → --accent · on-primary → --accent-foreground
-     primary-container → --accent-muted · on-primary-container → --accent-soft
-     on-surface-variant → --muted · outline-variant → --border · outline → --border-strong
-
-     I valori dark sono definiti qui come --dk-* (unica fonte) e nei due blocchi
-     dark sotto avviene solo la riassegnazione, per non duplicare gli hex. */
-
+  /* I valori scuri sono definiti qui come --dk-* (unica fonte); nei blocchi
+     scuri più sotto avviene solo la riassegnazione. */
   color-scheme: light;
-  --background: #f8f5ef;
-  --foreground: #203b32;
-  --surface: #fffdf8;
-  --surface-raised: #efeee5;
-  --surface-sunken: #e7e9df;
+  --background: #f1f4f2;
+  --foreground: #15211c;
+  --surface: #ffffff;
+  --surface-raised: #e6ebe8;
+  --surface-sunken: #d9e0dc;
 
-  /* Primario menta profonda, su superfici crema */
-  --accent: #176b5b;
-  --accent-foreground: #fffdf8;
-  --accent-muted: #dceee4;
-  --accent-soft: #174f40;
+  /* Testo secondario, divisori, bordi di caselle e pallini */
+  --muted: #55635c;
+  --border: #dae2dd;
+  --border-strong: #7b8a82;
+  --handle: #b4c1ba;
 
-  /* Testo secondario */
-  --muted: #485c53;
+  /* Attenzione: urgenze, azioni che eliminano, errori. Non c'è un rosso. */
+  --warning: #a84a08;
+  --warning-muted: #fbe6d5;
+  --warning-soft: #8a3b04;
+  --destructive: #a84a08;
+  --destructive-foreground: #ffffff;
 
-  /* Bordi */
-  --border: #e3e5d9;
-  --border-strong: #a3ada1;
+  --scrim: rgb(14 21 18 / 0.52);
+  --toast: #15211c;
+  --toast-ink: #ffffff;
+  --toast-action: var(--hero-bar);
+  --hero-button: #ffffff;
 
-  /* Semantici (error M3) */
-  --destructive: #ba1a1a;
-  --destructive-foreground: #fffdf8;
+  /* Solo ciò che galleggia ha un'ombra: il + e i fogli. */
+  --shadow-fab: 0 6px 18px rgb(14 21 18 / 0.3);
+  --shadow-dialog: 0 16px 40px -12px rgb(14 21 18 / 0.28);
+  --shadow-key: 0 1px 0 rgb(14 21 18 / 0.08);
 
-  /* Avviso — un limite vicino (energia vicino alla soglia). Arancio scuro,
-     lontano dall'Ambra degli accenti; testo sopra resta --foreground. */
-  --warning: #a14d00;
-  --warning-muted: #fbe3cf;
-
-  /* Positivo — saldo a credito, importi positivi (mint/verde) */
-  --positive: #176b5b;
-  --positive-muted: #dceee4;
-  --positive-soft: #174f40;
-
-  /* Tinta di base del vetro, allineata alla barra di sistema */
-  --glass-bg: rgb(248 245 239 / 0.72);
-  --glass-border: rgb(255 255 255 / 0.90);
-  --glass-blur: 20px;
-
-  /* Elevazioni: scala più piatta (fintech = bordi + contrasto superficie) */
-  --shadow-soft: 0 1px 2px rgb(15 28 26 / 0.04);
-  --shadow-card: 0 1px 2px rgb(15 28 26 / 0.04), 0 4px 12px -6px rgb(15 28 26 / 0.06);
-  --shadow-fab: 0 4px 12px rgb(0 106 96 / 0.3), 0 1px 2px rgb(15 28 26 / 0.1);
-  --shadow-dialog: 0 1px 3px rgb(15 28 26 / 0.06), 0 16px 40px -12px rgb(15 28 26 / 0.16);
-  --shadow-nav: 0 -8px 24px -12px rgb(15 28 26 / 0.08);
-
-  /* ── Sorgente valori dark (--dk-*) ── */
-  --dk-background: #121b19;
-  --dk-foreground: #f4f0e8;
-  --dk-surface: #1b2925;
-  --dk-surface-raised: #25372e;
-  --dk-surface-sunken: #15211d;
-
-  --dk-accent: #94d5b8;
-  --dk-accent-foreground: #163c2d;
-  --dk-accent-muted: #2a493a;
-  --dk-accent-soft: #d0efde;
-
-  --dk-muted: #b3c2b7;
-
-  --dk-border: #34483c;
-  --dk-border-strong: #617969;
-
-  --dk-destructive: #ffb4ab;
-  --dk-destructive-foreground: #4a0805;
-
+  /* ── Sorgente valori scuri (--dk-*) ── */
+  --dk-background: #0e1512;
+  --dk-foreground: #edf3f0;
+  --dk-surface: #18211d;
+  --dk-surface-raised: #26322c;
+  --dk-surface-sunken: #32403a;
+  --dk-muted: #a3b2aa;
+  --dk-border: #2b3832;
+  --dk-border-strong: #7a8b82;
+  --dk-handle: #43534b;
   --dk-warning: #f5b26b;
-  --dk-warning-muted: #4d3420;
+  --dk-warning-muted: #46301c;
+  --dk-warning-soft: #f8c993;
+  --dk-destructive: #f5b26b;
+  --dk-destructive-foreground: #2a1a08;
+  --dk-scrim: rgb(0 0 0 / 0.6);
+  --dk-toast: #edf3f0;
+  --dk-toast-ink: #15211c;
+  --dk-toast-action: var(--hero);
+  --dk-hero-button: #edf3f0;
+  --dk-shadow-fab: 0 6px 18px rgb(0 0 0 / 0.45);
+  --dk-shadow-dialog: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --dk-shadow-key: 0 1px 0 rgb(0 0 0 / 0.35);
 
-  --dk-positive: #94d5b8;
-  --dk-positive-muted: #2a493a;
-  --dk-positive-soft: #d0efde;
+  /* ── Menta, il colore di base ── */
+  --accent: #087e5f;
+  --accent-foreground: #ffffff;
+  --accent-mid: #3aa482;
+  --accent-muted: #d8efe6;
+  --accent-soft: #0f4b3b;
+  --hero: #0f4b3b;
+  --hero-muted: #b9dacd;
+  --hero-bar: #b4efd6;
+  --hero-stripe: #3e8c74;
 
-  --dk-glass-bg: rgb(18 27 25 / 0.72);
-  --dk-glass-border: rgb(255 255 255 / 0.28);
-  --dk-glass-blur: 24px;
-
-  --dk-shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
-  --dk-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-  --dk-shadow-fab: 0 4px 12px rgb(47 213 200 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
-  --dk-shadow-dialog: 0 1px 3px rgb(0 0 0 / 0.5), 0 16px 40px -12px rgb(0 0 0 / 0.6);
-  --dk-shadow-nav: 0 -8px 24px -12px rgb(0 0 0 / 0.5);
-
+  --dk-accent: #72dbb2;
+  --dk-accent-foreground: #0b2e23;
+  --dk-accent-mid: #3aa482;
+  --dk-accent-muted: #1f4437;
+  --dk-accent-soft: #bdefd9;
+  --dk-hero: #123a2e;
+  --dk-hero-muted: #b0d3c5;
 }
 
-/* ─── Accenti alternativi ───────────────────────────────────────
-   Scelti dall'utente (`AccentPicker`, elenco in `lib/theme.ts`) e applicati
-   con `data-accent` su <html>; senza attributo resta la menta di :root.
-   Cambiano la famiglia primary — primario, testo sul primario,
-   contenitore, testo sul contenitore — il bagliore del FAB e, appena, lo
-   sfondo: in chiaro `--background` (e il vetro di header e barra, che ci sta
-   sopra) prende la tinta dell'accento alla luminosità della crema; in scuro,
-   dove sfondo, superfici e bordi sono tutti velati di menta, il velo passa
-   alla tinta dell'accento con la stessa luminosità e la stessa saturazione
-   (OKLCH). Superfici chiare, testi e `--positive` (il verde del "a tuo
-   favore", che è un significato e non un tema) restano quelli di sempre.
+/* ─── Un colore per persona ─────────────────────────────────────
+   Cinque famiglie, scelte in Impostazioni e salvate sul profilo (elenco in
+   `lib/theme.ts`). Ognuna ha:
 
-   Ogni blocco ridefinisce sia i valori chiari sia le sorgenti --dk-*, così i
-   due blocchi dark sotto continuano a funzionare senza sapere nulla degli
-   accenti. `:where()` tiene la specificità a quella di :root: il blocco vince
-   su :root perché viene dopo, e perde sempre contro le riassegnazioni dark,
-   più specifiche, che quindi possono stare in qualunque punto.
+     accent             il tono pieno: azioni, e il proprio lato nei grafici
+     accent-foreground  testo sul pieno
+     accent-mid         il tono medio, per l'altra persona dove i due stanno vicini
+     accent-muted/soft  contenitore tenue e testo sopra
+     hero, hero-muted   il fondo del saldo e il testo secondario sopra
+     hero-bar/-stripe   i due toni della barra: pieno = ricevi, a righe = devi
 
-   Contrasti (WCAG): primario su crema ≥ 5,4:1, testo sul primario ≥ 5,8:1,
-   testo sul contenitore ≥ 8:1; in dark primario sul fondo ≥ 9,5:1 (contro
-   lo sfondo del proprio accento: lo verifica `tests/theme.test.mjs`). */
+   `data-accent` su <html> è il colore di chi guarda. Lo stesso attributo su
+   un elemento qualsiasi veste quel pezzo con il colore di un'altra persona: è
+   così che la riga di una spesa prende il colore di chi ha pagato, senza
+   classi diverse. Per questo i selettori valgono ovunque, non solo su :root.
 
-:root:where([data-accent="oceano"]) {
-  --background: #f0f6fd;
-  --glass-bg: rgb(240 246 253 / 0.72);
+   Contrasti (WCAG): pieno su sfondo e su superficie ≥ 4,5:1, testo sul pieno e
+   sul contenitore ≥ 4,5:1, bianco sulla hero ≥ 7:1: `tests/theme.test.mjs`.
+   Il pieno non è pensato per i testi su `surface-raised` o sul contenitore
+   tenue: lì si usa --accent-soft o --foreground. */
 
+[data-accent="menta"] {
+  --accent: #087e5f;
+  --accent-foreground: #ffffff;
+  --accent-mid: #3aa482;
+  --accent-muted: #d8efe6;
+  --accent-soft: #0f4b3b;
+  --hero: #0f4b3b;
+  --hero-muted: #b9dacd;
+  --hero-bar: #b4efd6;
+  --hero-stripe: #3e8c74;
+
+  --dk-accent: #72dbb2;
+  --dk-accent-foreground: #0b2e23;
+  --dk-accent-mid: #3aa482;
+  --dk-accent-muted: #1f4437;
+  --dk-accent-soft: #bdefd9;
+  --dk-hero: #123a2e;
+  --dk-hero-muted: #b0d3c5;
+}
+
+[data-accent="oceano"] {
   --accent: #25618f;
-  --accent-foreground: #fffdf8;
+  --accent-foreground: #ffffff;
+  --accent-mid: #5b97c8;
   --accent-muted: #dbe8f3;
   --accent-soft: #173f60;
-  --shadow-fab: 0 4px 12px rgb(37 97 143 / 0.3), 0 1px 2px rgb(15 28 26 / 0.1);
+  --hero: #163b5a;
+  --hero-muted: #bdd3e6;
+  --hero-bar: #bfdffa;
+  --hero-stripe: #4c7faa;
 
-  --dk-background: #141a1f;
-  --dk-surface: #1e272f;
-  --dk-surface-raised: #273440;
-  --dk-surface-sunken: #171f26;
-  --dk-border: #354453;
-  --dk-border-strong: #617587;
-  --dk-glass-bg: rgb(20 26 31 / 0.72);
-
-  --dk-accent: #9fc7ec;
-  --dk-accent-foreground: #11304b;
-  --dk-accent-muted: #263f58;
-  --dk-accent-soft: #d3e6f8;
-  --dk-shadow-fab: 0 4px 12px rgb(159 199 236 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+  --dk-accent: #8fc3f0;
+  --dk-accent-foreground: #0c2a43;
+  --dk-accent-mid: #5e9cd0;
+  --dk-accent-muted: #20394f;
+  --dk-accent-soft: #cde3f8;
+  --dk-hero: #132f48;
+  --dk-hero-muted: #b3cadd;
 }
 
-:root:where([data-accent="lavanda"]) {
-  --background: #f6f4fc;
-  --glass-bg: rgb(246 244 252 / 0.72);
+[data-accent="lavanda"] {
+  --accent: #6c52c8;
+  --accent-foreground: #ffffff;
+  --accent-mid: #957ce6;
+  --accent-muted: #e8e2fb;
+  --accent-soft: #3e2a86;
+  --hero: #36276f;
+  --hero-muted: #cfc6ee;
+  --hero-bar: #d6cbff;
+  --hero-stripe: #7563be;
 
-  --accent: #68509a;
-  --accent-foreground: #fffdf8;
-  --accent-muted: #e9e2f4;
-  --accent-soft: #44306d;
-  --shadow-fab: 0 4px 12px rgb(104 80 154 / 0.3), 0 1px 2px rgb(15 28 26 / 0.1);
-
-  --dk-background: #1a171e;
-  --dk-surface: #27232e;
-  --dk-surface-raised: #342f3f;
-  --dk-surface-sunken: #1f1c26;
-  --dk-border: #453f52;
-  --dk-border-strong: #756e85;
-  --dk-glass-bg: rgb(26 23 30 / 0.72);
-
-  --dk-accent: #c9b6ef;
-  --dk-accent-foreground: #2f2152;
-  --dk-accent-muted: #3d3558;
-  --dk-accent-soft: #e7defa;
-  --dk-shadow-fab: 0 4px 12px rgb(201 182 239 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+  --dk-accent: #bba9f7;
+  --dk-accent-foreground: #231650;
+  --dk-accent-mid: #9f88ec;
+  --dk-accent-muted: #352b5c;
+  --dk-accent-soft: #dcd2ff;
+  --dk-hero: #2c2159;
+  --dk-hero-muted: #c4bbe3;
 }
 
-:root:where([data-accent="lampone"]) {
-  --background: #fcf2f5;
-  --glass-bg: rgb(252 242 245 / 0.72);
-
+[data-accent="lampone"] {
   --accent: #a3345d;
-  --accent-foreground: #fffdf8;
+  --accent-foreground: #ffffff;
+  --accent-mid: #d56f95;
   --accent-muted: #f7dfe6;
   --accent-soft: #6e1c3b;
-  --shadow-fab: 0 4px 12px rgb(163 52 93 / 0.3), 0 1px 2px rgb(15 28 26 / 0.1);
+  --hero: #5e1936;
+  --hero-muted: #ecc4d2;
+  --hero-bar: #ffc9db;
+  --hero-stripe: #b05a7c;
 
-  --dk-background: #1e1619;
-  --dk-surface: #2e2226;
-  --dk-surface-raised: #3f2c32;
-  --dk-surface-sunken: #261a1e;
-  --dk-border: #513c43;
-  --dk-border-strong: #856972;
-  --dk-glass-bg: rgb(30 22 25 / 0.72);
-
-  --dk-accent: #f3aec5;
-  --dk-accent-foreground: #4e1229;
-  --dk-accent-muted: #553045;
-  --dk-accent-soft: #fcd9e5;
-  --dk-shadow-fab: 0 4px 12px rgb(243 174 197 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+  --dk-accent: #f3a0bd;
+  --dk-accent-foreground: #4a0f27;
+  --dk-accent-mid: #d87399;
+  --dk-accent-muted: #4e2637;
+  --dk-accent-soft: #fbd3e0;
+  --dk-hero: #4a162c;
+  --dk-hero-muted: #e3bbc9;
 }
 
-:root:where([data-accent="ambra"]) {
-  --background: #faf4ed;
-  --glass-bg: rgb(250 244 237 / 0.72);
-
+[data-accent="ambra"] {
   --accent: #8a5a00;
-  --accent-foreground: #fffdf8;
+  --accent-foreground: #ffffff;
+  --accent-mid: #c08a2c;
   --accent-muted: #f5e6c8;
   --accent-soft: #5a3a00;
-  --shadow-fab: 0 4px 12px rgb(138 90 0 / 0.3), 0 1px 2px rgb(15 28 26 / 0.1);
+  --hero: #4a3206;
+  --hero-muted: #e4d3ae;
+  --hero-bar: #fbdd98;
+  --hero-stripe: #94722f;
 
-  --dk-background: #1c1812;
-  --dk-surface: #2a251a;
-  --dk-surface-raised: #393122;
-  --dk-surface-sunken: #221d14;
-  --dk-border: #4b412f;
-  --dk-border-strong: #7d7159;
-  --dk-glass-bg: rgb(28 24 18 / 0.72);
-
-  --dk-accent: #eec36a;
-  --dk-accent-foreground: #3d2900;
-  --dk-accent-muted: #4a3c1e;
-  --dk-accent-soft: #fae3b0;
-  --dk-shadow-fab: 0 4px 12px rgb(238 195 106 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+  --dk-accent: #ebc06a;
+  --dk-accent-foreground: #3a2700;
+  --dk-accent-mid: #c7933a;
+  --dk-accent-muted: #453717;
+  --dk-accent-soft: #f8e0ac;
+  --dk-hero: #3d2a08;
+  --dk-hero-muted: #ddcba5;
 }
 
-/* Riassegnazioni dark: media query (sistema dark, nessun override esplicito)
-   e override utente data-theme="dark". Entrambi puntano ai --dk-* di :root. */
+/* Riassegnazioni scure: media query (sistema scuro, nessuna scelta esplicita)
+   e scelta dell'utente con data-theme="dark". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --shade: rgb(0 0 0 / .36);
     --background: var(--dk-background);
     --foreground: var(--dk-foreground);
     --surface: var(--dk-surface);
     --surface-raised: var(--dk-surface-raised);
     --surface-sunken: var(--dk-surface-sunken);
-
-    --accent: var(--dk-accent);
-    --accent-foreground: var(--dk-accent-foreground);
-    --accent-muted: var(--dk-accent-muted);
-    --accent-soft: var(--dk-accent-soft);
-
     --muted: var(--dk-muted);
-
     --border: var(--dk-border);
     --border-strong: var(--dk-border-strong);
-
+    --handle: var(--dk-handle);
     --destructive: var(--dk-destructive);
     --destructive-foreground: var(--dk-destructive-foreground);
     --warning: var(--dk-warning);
     --warning-muted: var(--dk-warning-muted);
-
-    --positive: var(--dk-positive);
-    --positive-muted: var(--dk-positive-muted);
-    --positive-soft: var(--dk-positive-soft);
-
-    --glass-bg: var(--dk-glass-bg);
-    --glass-border: var(--dk-glass-border);
-    --glass-blur: var(--dk-glass-blur);
-
-    --shadow-soft: var(--dk-shadow-soft);
-    --shadow-card: var(--dk-shadow-card);
+    --warning-soft: var(--dk-warning-soft);
+    --scrim: var(--dk-scrim);
+    --toast: var(--dk-toast);
+    --toast-ink: var(--dk-toast-ink);
+    --toast-action: var(--dk-toast-action);
+    --hero-button: var(--dk-hero-button);
     --shadow-fab: var(--dk-shadow-fab);
     --shadow-dialog: var(--dk-shadow-dialog);
-    --shadow-nav: var(--dk-shadow-nav);
-
+    --shadow-key: var(--dk-shadow-key);
+  }
+  :root:not([data-theme="light"]), :root:not([data-theme="light"]) [data-accent] {
+    --accent: var(--dk-accent);
+    --accent-foreground: var(--dk-accent-foreground);
+    --accent-mid: var(--dk-accent-mid);
+    --accent-muted: var(--dk-accent-muted);
+    --accent-soft: var(--dk-accent-soft);
+    --hero: var(--dk-hero);
+    --hero-muted: var(--dk-hero-muted);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --shade: rgb(0 0 0 / .36);
   --background: var(--dk-background);
   --foreground: var(--dk-foreground);
   --surface: var(--dk-surface);
   --surface-raised: var(--dk-surface-raised);
   --surface-sunken: var(--dk-surface-sunken);
-
-  --accent: var(--dk-accent);
-  --accent-foreground: var(--dk-accent-foreground);
-  --accent-muted: var(--dk-accent-muted);
-  --accent-soft: var(--dk-accent-soft);
-
   --muted: var(--dk-muted);
-
   --border: var(--dk-border);
   --border-strong: var(--dk-border-strong);
-
+  --handle: var(--dk-handle);
   --destructive: var(--dk-destructive);
   --destructive-foreground: var(--dk-destructive-foreground);
   --warning: var(--dk-warning);
   --warning-muted: var(--dk-warning-muted);
-
-  --positive: var(--dk-positive);
-  --positive-muted: var(--dk-positive-muted);
-  --positive-soft: var(--dk-positive-soft);
-
-  --glass-bg: var(--dk-glass-bg);
-  --glass-border: var(--dk-glass-border);
-  --glass-blur: var(--dk-glass-blur);
-
-  --shadow-soft: var(--dk-shadow-soft);
-  --shadow-card: var(--dk-shadow-card);
+  --warning-soft: var(--dk-warning-soft);
+  --scrim: var(--dk-scrim);
+  --toast: var(--dk-toast);
+  --toast-ink: var(--dk-toast-ink);
+  --toast-action: var(--dk-toast-action);
+  --hero-button: var(--dk-hero-button);
   --shadow-fab: var(--dk-shadow-fab);
   --shadow-dialog: var(--dk-shadow-dialog);
-  --shadow-nav: var(--dk-shadow-nav);
+  --shadow-key: var(--dk-shadow-key);
+}
+:root[data-theme="dark"], :root[data-theme="dark"] [data-accent] {
+  --accent: var(--dk-accent);
+  --accent-foreground: var(--dk-accent-foreground);
+  --accent-mid: var(--dk-accent-mid);
+  --accent-muted: var(--dk-accent-muted);
+  --accent-soft: var(--dk-accent-soft);
+  --hero: var(--dk-hero);
+  --hero-muted: var(--dk-hero-muted);
+}
 
+/* «Ricevi» ha il colore di chi guarda, anche dentro una riga vestita con il
+   colore dell'altra persona: si fissa sulla radice e da lì si eredita. */
+:root {
+  --positive: var(--accent);
 }
 
 /* ─── Tailwind v4 token registration ────────────────────────── */
@@ -314,7 +292,8 @@
     BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
 
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-bricolage), var(--font-manrope), ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -324,37 +303,54 @@
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-mid: var(--accent-mid);
   --color-accent-muted: var(--accent-muted);
   --color-accent-soft: var(--accent-soft);
+
+  --color-hero: var(--hero);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-bar: var(--hero-bar);
+  --color-hero-button: var(--hero-button);
 
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-handle: var(--handle);
+  --color-scrim: var(--scrim);
 
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-warning-muted: var(--warning-muted);
+  --color-warning-soft: var(--warning-soft);
 
   --color-positive: var(--positive);
-  --color-positive-muted: var(--positive-muted);
-  --color-positive-soft: var(--positive-soft);
 
-  --shadow-soft: var(--shadow-soft);
-  --shadow-card: var(--shadow-card);
   --shadow-fab: var(--shadow-fab);
   --shadow-dialog: var(--shadow-dialog);
-  --shadow-nav: var(--shadow-nav);
+  --shadow-key: var(--shadow-key);
 
-  /* Scala tipografica distintiva (grandi numeri) */
-  --text-display: clamp(2.5rem, 7vw, 3.5rem);
-  --text-display--line-height: 1.05;
-  --text-display-sm: clamp(2rem, 6vw, 2.75rem);
+  /* Raggi: 12 chip e riquadri icona (rounded-xl), 14 campi e tasti, 16
+     bottone principale (rounded-2xl), 18 card, elenchi e +, 28 fogli. */
+  --radius-field: 0.875rem;
+  --radius-card: 1.125rem;
+  --radius-sheet: 1.75rem;
+
+  /* Scala tipografica: una sola cifra grande per schermata. */
+  --text-display: clamp(2.5rem, 13.8vw, 3.375rem);
+  --text-display--line-height: 1.04;
+  --text-display-sm: 2.375rem;
   --text-display-sm--line-height: 1.1;
-  --text-title: 1.125rem;
-  --text-title--line-height: 1.3;
+  --text-page: 1.875rem;
+  --text-page--line-height: 2.25rem;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.5rem;
+  --text-row: 0.9375rem;
+  --text-row--line-height: 1.3125rem;
+  --text-detail: 0.8125rem;
+  --text-detail--line-height: 1.125rem;
   --text-label: 0.8125rem;
-  --text-label--line-height: 1.2;
+  --text-label--line-height: 1.125rem;
 }
 
 /* ─── Base ───────────────────────────────────────────────────── */
@@ -366,18 +362,32 @@
    `lib/keyboard.ts`. `--safe-bottom` è la safe area di fondo, che con la
    tastiera aperta non serve più: la home indicator è dietro la tastiera. Chi
    sta in fondo allo schermo usa queste al posto di `env(safe-area-inset-bottom)`
-   da solo. */
+   da solo.
+
+   `--dock-pad` è lo spazio sotto le etichette della barra: su iPhone la home
+   indicator ha già la sua aria, quindi se ne toglie un pezzo.
+   `--dock-clearance` è quanto è alta la barra intera, zero dove non c'è. */
 :root {
   --keyboard-height: 0px;
   --keyboard-inset: 0px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --dock-gap: max(.75rem, var(--safe-bottom));
-  --dock-clearance: calc(4.75rem + var(--dock-gap));
+  --dock-pad: max(6px, calc(var(--safe-bottom) - 6px));
+  --dock-clearance: calc(59px + var(--dock-pad));
+  --strip-pad: 10px;
+  --strip-clearance: 0px;
 }
+
+/* Schermate interne: niente barra, e la fascia dell'azione arriva al bordo. */
+:root:not(:has(.bottom-nav)) {
+  --dock-clearance: 0px;
+  --strip-pad: max(10px, var(--safe-bottom));
+}
+:root:has(.action-strip) { --strip-clearance: calc(63px + var(--strip-pad)); }
 
 :root[data-keyboard="open"] {
   --safe-bottom: 0px;
   --dock-clearance: 0px;
+  --strip-pad: 10px;
 }
 
 /* Elementi flottanti che non servono mentre si scrive: su iOS sono comunque
@@ -387,10 +397,25 @@
   display: none;
 }
 
+/* Telefono di traverso: in colonna il tastierino lascerebbe in vista solo
+   l'importo. I campi vanno a sinistra, tasti e bottone a destra. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  :has(> .composer) { max-width: 48rem; }
+  .composer {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .composer > :first-child { grid-column: 1 / -1; }
+  .composer-fields { grid-row: 2 / 4; }
+  .composer-panel { height: auto; min-height: 0; padding-left: 0; }
+  .composer-footer { grid-column: 2; padding-left: 0; }
+}
+
 html {
   overscroll-behavior-y: contain;
-  scroll-padding-block: calc(4rem + env(safe-area-inset-top)) calc(var(--dock-clearance) + 1rem);
+  scroll-padding-block: calc(4rem + env(safe-area-inset-top)) calc(var(--dock-clearance) + var(--strip-clearance) + 1rem);
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--background);
 }
 
@@ -398,6 +423,7 @@ body {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-weight: 500;
   font-feature-settings: "kern";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -410,198 +436,157 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Il fondale fisso dà profondità anche al vetro fermo. Nessun filtro
-   a tutto schermo né animazione in attesa di un gesto. */
-:root {
-  --light: color-mix(in srgb, var(--glass-border) 55%, transparent);
-  --shade: rgb(18 49 43 / .11);
-  --rim: inset 0 1px 1px var(--glass-border), inset 1px 0 1px var(--light),
-    inset -1px -1px 1px var(--light), inset 0 -2px 4px var(--shade);
-  --glint: linear-gradient(145deg, var(--light), transparent 36% 72%, var(--light));
-  --frost: color-mix(in srgb, var(--surface) 68%, transparent);
-  --wash: color-mix(in srgb, var(--accent) 18%, transparent);
-  --light-pool: color-mix(in oklch, var(--accent) 43%, var(--accent-muted));
+/* Contenuto di pagina: lascia libero lo spazio della barra e della fascia. */
+.app-main {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(var(--dock-clearance) + var(--strip-clearance) + 1.5rem);
 }
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 85% 60% at 2% -8%, transparent 62%, var(--light) 64%, transparent 73%),
-    radial-gradient(ellipse 125% 69% at 115% 98%, transparent 66%, var(--light) 67%, transparent 74%),
-    radial-gradient(ellipse 60% 48% at 86% 34%, color-mix(in srgb, var(--light-pool) 29%, transparent), transparent),
-    radial-gradient(ellipse 85% 55% at 105% 3%, var(--wash), transparent 90%),
-    radial-gradient(ellipse 85% 45% at -12% 50%, var(--wash), transparent 85%),
-    radial-gradient(ellipse 95% 58% at 100% 110%, var(--wash), transparent),
-    var(--background);
+:root:not(:has(.bottom-nav)):not(:has(.action-strip)) .app-main {
+  padding-bottom: calc(var(--safe-bottom) + 1.5rem);
 }
+/* Il + non copre l'importo dell'ultima riga. */
+.app-main:has(.app-fab) { padding-bottom: calc(var(--dock-clearance) + 5.5rem); }
 
-.hero-glow {
-  background: radial-gradient(closest-side at 50% 49%, var(--wash), transparent);
-}
-
-/* Superfici di lettura senza backdrop-filter per ogni riga o gruppo.
-   Il blur è riservato ai livelli che passano sopra contenuti in movimento. */
 @layer components {
-  .glass-card, .glass-control, .glass, .glass-sheet, .glass-lens {
-    background-color: var(--frost);
-    background-image: var(--glint);
-    box-shadow: inset 0 1px 1px var(--glass-border), inset 0 0 0 1px var(--light),
-      0 2px 4px -3px var(--shade), 0 12px 30px -18px var(--shade);
+  /* Le righe diagonali vogliono dire una cosa sola: «devi». */
+  .hatch {
+    background: repeating-linear-gradient(135deg, var(--hatch-a, var(--hero-bar)) 0 4px, var(--hatch-b, var(--hero-stripe)) 4px 8px);
   }
 
-  .glass, .glass-sheet, .glass-edge {
-    background-color: var(--glass-bg);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-    backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  .app-fab {
+    position: fixed;
+    z-index: 30;
+    right: max(1rem, calc(env(safe-area-inset-right) + .5rem), calc((100vw - 48rem) / 2 + 1rem));
+    bottom: calc(var(--dock-clearance) + 14px);
   }
 
-  .glass, .glass-sheet {
-    box-shadow: var(--rim), 0 1px 3px var(--shade), 0 12px 32px var(--shade);
+  .bottom-nav {
+    padding: 6px max(6px, env(safe-area-inset-right)) var(--dock-pad) max(6px, env(safe-area-inset-left));
   }
-  .glass-sheet {
-    background-color: color-mix(in srgb, var(--surface) 86%, transparent);
-    background-image: radial-gradient(ellipse 95% 22rem at 95% 0, var(--wash), transparent), var(--glint);
+
+  /* La fascia dell'azione: una sola azione principale per schermata, sempre
+     alla stessa altezza, sopra la barra o sopra la tastiera. */
+  .action-strip {
+    position: fixed;
+    z-index: 30;
+    inset-inline: 0;
+    bottom: calc(var(--dock-clearance) + var(--keyboard-inset));
+    padding: 10px max(1rem, env(safe-area-inset-right)) var(--strip-pad) max(1rem, env(safe-area-inset-left));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .action-strip > * { margin-inline: auto; max-width: 46rem; }
+
+  /* Senza rete. Sta sopra la barra, non in cima: lì c'è il saldo, che è
+     fermo e la coprirebbe. */
+  .offline-note {
+    position: fixed;
+    z-index: 25;
+    inset-inline: 0;
+    bottom: calc(var(--dock-clearance) + var(--strip-clearance) + var(--keyboard-inset) + 10px);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: fit-content;
+    max-width: calc(100vw - 7rem);
+    margin-inline: 1rem auto;
+    padding: .625rem .875rem;
+    border-radius: var(--radius-field);
+    background: var(--toast);
+    color: var(--toast-ink);
+    font-size: .8125rem;
+    line-height: 1.125rem;
+    font-weight: 700;
+  }
+
+  .bottom-sheet {
     max-height: calc(100dvh - env(safe-area-inset-top) - .75rem - var(--keyboard-height));
   }
-  .glass-edge {
-    background-color: color-mix(in srgb, var(--surface) 84%, transparent);
-  }
-  .glass-track, .glass-field {
-    background-color: color-mix(in srgb, var(--surface-sunken) 64%, transparent);
-    box-shadow: inset 0 1px 3px var(--shade), 0 1px 0 var(--light);
-  }
-  .glass-field {
-    background-color: color-mix(in srgb, var(--surface) 82%, transparent);
-  }
-  .glass-control, .glass-lens {
-    background-image: radial-gradient(ellipse 75% 38% at 50% 2%, var(--light), transparent), var(--glint);
-    box-shadow: var(--rim), 0 1px 3px var(--shade), 0 6px 12px -5px var(--shade);
-  }
-  .glass-lens {
-    background-color: color-mix(in srgb, var(--accent) 17%, var(--frost));
-  }
-  .glass-tint {
-    background-image: linear-gradient(170deg, rgb(255 255 255 / .22), transparent 42% 65%, rgb(0 0 0 / .065));
-    box-shadow: inset 0 1px 2px rgb(255 255 255 / .6), inset 0 -2px 3px rgb(0 0 0 / .14),
-      0 3px 8px -3px var(--shade);
-  }
-  .glass-icon {
-    background-image: var(--glint);
-    box-shadow: inset 0 1px var(--light), inset 0 -1px 2px var(--shade);
-  }
-  .glass-ring {
-    background: var(--glint), var(--frost);
-    border-radius: 50%;
-    box-shadow: var(--rim), inset 0 0 20px var(--wash), 0 10px 24px -8px var(--shade);
-  }
-  /* I riflessi stanno dietro al liquido animato e alle scritte. */
-  .bottle-shoulder { fill: var(--frost); }
-  .bottle-glass {
-    background: linear-gradient(90deg, var(--wash), transparent 10%, var(--light) 17%,
-      transparent 24% 85%, var(--light) 95%, var(--wash)), var(--frost);
-    box-shadow: inset 0 -6px 6px -4px var(--shade), 0 12px 20px -12px var(--shade);
-  }
-  .glass-action {
-    transition: scale .28s cubic-bezier(.2, 1.6, .35, 1), background-color .18s;
-  }
-  :is(button, a):active .glass-action, .glass-control:active {
-    scale: .93;
-    background-color: var(--accent-muted);
-  }
-  .app-fab {
-    bottom: calc(var(--dock-clearance) + .5rem);
-    right: max(calc(1rem + env(safe-area-inset-right)), calc((100vw - 72rem) / 2 + 1rem));
-    background-image: radial-gradient(ellipse 78% 50% at 37% 0%, #fff6, transparent),
-      linear-gradient(155deg, transparent 56%, #fff3);
-    box-shadow: inset 0 1px 2px #fffd, inset 0 -2px 4px #0002, var(--shadow-fab);
-  }
-  .dock {
-    background-color: color-mix(in srgb, var(--glass-bg) 58%, var(--surface));
-    bottom: var(--dock-gap);
-    width: var(--dock-width);
-  }
-  .dock a { font-size: clamp(.625rem, 2.7vw, .75rem); }
-  .dock a:active { scale: .94; }
-  /* La sfumatura separa la barra dal testo che scorre sotto il vetro. */
-  .dock-edge {
-    height: calc(var(--dock-clearance) + .75rem);
-    background: linear-gradient(transparent, var(--glass-bg) 76%);
-  }
   .bottom-sheet > .overflow-y-auto { scroll-padding-block: .75rem 5rem; }
-  .glass-control:active, .dock a:active .glass-lens {
-    background-image: radial-gradient(ellipse at 50% 20%, var(--glass-border), transparent 78%);
+
+  /* ── Il saldo in cima a Oggi ──
+     Scorrendo, la fascia si accorcia e la barra del conto ne diventa il bordo
+     inferiore. `--p` va da 0 (aperta) a 1 (chiusa) e la scrive solo
+     components/BalanceHero.tsx, una volta per fotogramma; tutte le misure
+     qui sotto ne derivano. Le quote sono contate da sotto la barra di stato. */
+  .balance-hero {
+    --p: 0;
+    --open: 224px;
+    --shut: 62px;
+    --top: max(.5rem, env(safe-area-inset-top));
+    --x: max(20px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100vw - 48rem) / 2 + 20px));
+    --amount: min(54px, calc((100vw - 150px) / var(--digits, 4)));
+    --amount-shut: min(28px, var(--amount));
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    overflow: hidden;
+    height: calc(var(--top) + var(--open) - (var(--open) - var(--shut)) * var(--p));
+    background: var(--hero);
+    color: #fff;
   }
+  .balance-hero > * { position: absolute; }
+  .balance-hero-head {
+    inset: var(--top) var(--x) auto;
+    opacity: max(0, 1 - var(--p) * 3.4);
+    transform: translateY(calc(-42px * var(--p)));
+  }
+  .balance-hero[data-shut] .balance-hero-head { visibility: hidden; }
+  .balance-hero-label {
+    left: var(--x);
+    top: calc(var(--top) + 54px - 54px * var(--p));
+    font-size: calc(17px - 4px * var(--p));
+    line-height: calc(24px - 7px * var(--p));
+    font-weight: 600;
+  }
+  .balance-hero-amount {
+    left: var(--x);
+    top: calc(var(--top) + 77px - 61px * var(--p));
+    font-size: calc(var(--amount) - (var(--amount) - var(--amount-shut)) * var(--p));
+    line-height: calc(56px - 24px * var(--p));
+    font-weight: 700;
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+  .balance-hero-action { right: var(--x); top: calc(var(--top) + 84px - 81px * var(--p)); }
+  .balance-hero-bar {
+    inset-inline: calc(var(--x) * (1 - var(--p)));
+    top: calc(var(--top) + 149px - 93px * var(--p));
+    height: calc(24px - 18px * var(--p));
+    border-radius: calc(8px * (1 - var(--p)));
+    overflow: hidden;
+  }
+  .balance-hero-legend {
+    inset-inline: var(--x);
+    top: calc(var(--top) + 183px - 83px * var(--p));
+    opacity: max(0, 1 - var(--p) * 3.4);
+  }
+  .balance-hero-space { height: calc(max(.5rem, env(safe-area-inset-top)) - env(safe-area-inset-top) + var(--open)); }
 }
 
-/* Il + fa parte della stessa fila del dock, lasciando liberi gli importi. */
-:root {
-  --dock-width: min(32rem, calc(100vw - 2 * max(.5rem, 3vw, env(safe-area-inset-left), env(safe-area-inset-right))));
-  --fab-space: 4.125rem;
-}
-@media (width < 64rem) {
-  body:has(.app-fab) .dock {
-    right: var(--fab-space);
-    width: calc(var(--dock-width) - var(--fab-space));
-  }
-  .app-fab {
-    bottom: calc(var(--dock-gap) + .25rem);
-    right: calc((100vw - var(--dock-width)) / 2);
-    z-index: 40;
-  }
-}
-@media (width < 23rem) {
-  :root { --fab-space: 3.5rem; }
-  .dock ul { padding-inline: .25rem; }
-  .dock a { letter-spacing: -.025em; }
-  .app-fab { width: 3rem; height: 3rem; bottom: calc(var(--dock-gap) + .5rem); }
-}
 @media (min-width: 64rem) {
-  :root { --dock-clearance: 1.25rem; }
-  #main-content:has(.app-fab) { padding-right: 4.5rem; }
-}
-@media (max-width: 24rem) {
-  #main-content header h1 { font-size: 1.45rem; line-height: 1.16; overflow-wrap: anywhere; }
-}
-input[type="search"]::-webkit-search-cancel-button { display: none; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .glass-edge, .glass-sheet { background-color: var(--surface); }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  body::before, .hero-glow { display: none; }
-  .glass, .glass-sheet, .glass-edge, .glass-control, .glass-card, .glass-ring, .glass-field, .glass-track, .glass-lens {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+  :root { --dock-clearance: 0px; --strip-pad: 10px; }
+  .app-main { padding-top: 1.5rem; }
+  .action-strip { left: 15rem; }
+  .app-fab { right: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem)); bottom: 1.5rem; }
+  /* Su desktop il saldo è una card in cima alla colonna: non si chiude. */
+  .balance-hero {
+    --p: 0 !important;
+    --top: 12px;
+    --x: 24px;
+    --amount: min(54px, calc(30rem / var(--digits, 4)));
+    position: relative;
+    inset: auto;
+    border-radius: var(--radius-sheet);
   }
-  .bottle-shoulder { fill: var(--surface); }
-  .bottle-glass { background: var(--surface); }
-  .glass-lens { background: var(--accent-muted); box-shadow: inset 0 0 0 1px var(--accent); }
-  .glass-control:focus-visible, .glass-field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .glass-tint, .app-fab, .glass-icon { background-image: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dock a:active, :is(button, a):active .glass-action, .glass-control:active { scale: none; }
+  .balance-hero-space { display: none; }
 }
 
-/* Campioni del selettore d'accento: ogni bottone porta i due colori del suo
-   accento (--swatch e --swatch-dk) e qui si sceglie quello del tema attivo,
-   con la stessa doppia regola dei token — così il campione è giusto dal primo
-   fotogramma, anche col tema forzato, senza aspettare l'idratazione. */
-.accent-swatch {
-  background: var(--swatch);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .accent-swatch {
-    background: var(--swatch-dk);
-  }
-}
-:root[data-theme="dark"] .accent-swatch {
-  background: var(--swatch-dk);
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root:root:root { --border: var(--border-strong); }
+  .hatch, .balance-hero-bar > * { forced-color-adjust: none; }
 }
 
 /* Scrollbar nascosta (chip filtri) */
@@ -632,21 +617,33 @@ input[type="date"]::-webkit-date-and-time-value {
   min-width: 0;
 }
 
+/* Il selettore di data steso, invisibile, sopra una riga disegnata da noi: un
+   tocco in qualunque punto apre quello del telefono. Su Chrome lo apre solo
+   l'iconcina, che quindi si allarga a tutta la riga. */
+.date-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  font-size: 1rem;
+}
+.date-overlay::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+*:has(> .date-overlay:focus-visible) { outline: 3px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-field); }
+
 /* L'editor interno della data non deve aggiungere larghezza propria. */
 input[type="date"]::-webkit-datetime-edit {
   padding: 0;
   min-width: 0;
-}
-
-/* Dialog reset (per i pochi <dialog> nativi residui) */
-dialog {
-  background: var(--surface);
-  color: var(--foreground);
-}
-
-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
-  backdrop-filter: blur(2px);
 }
 
 /* Shimmer per skeleton */
@@ -687,24 +684,6 @@ dialog::backdrop {
   animation-delay: var(--reveal-delay, 0ms);
 }
 
-/* L'anello del saldo si disegna una fetta alla volta, in senso orario.
-   `--ring-dash` è registrata con @property perché una custom property non
-   tipizzata si animerebbe a scatti (interpolazione discreta). */
-@property --ring-dash {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-
-@keyframes ring-draw {
-  from { --ring-dash: 0; }
-}
-
-.ring-draw {
-  animation: ring-draw 0.42s ease-out backwards;
-  animation-delay: var(--ring-delay, 0ms);
-}
-
 /* Schermata di avvio dell'app installata (components/AppSplash.tsx). Spenta
    di serie: la accende lo script nell'<head> con data-splash="on", e con
    "off" svanisce. L'icona sta esattamente al centro, come nell'immagine di
@@ -742,10 +721,12 @@ html[data-splash="off"] .app-splash {
   to { transform: rotate(360deg); }
 }
 
-/* Identità menta e crema, accessibilità e shell adattiva. */
-.font-display { font-variation-settings: "SOFT" 100, "WONK" 1; font-optical-sizing: auto; }
-@layer base { :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } }
-button, a, input, summary { -webkit-tap-highlight-color: transparent; }
+/* ─── Tocco, fuoco, movimento ───────────────────────────────── */
+
+@layer base { :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } }
+button, a, input, summary, label { -webkit-tap-highlight-color: transparent; }
+/* Niente attesa del doppio tocco: i tasti del tastierino rispondono subito. */
+button, a, summary, label { touch-action: manipulation; }
 summary { cursor: pointer; }
 ::selection { background: var(--accent-muted); color: var(--accent-soft); }
 

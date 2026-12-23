@@ -1,127 +1,57 @@
 'use client'
 
-import { motion } from 'motion/react'
 import { RotateCcw, Trash2 } from 'lucide-react'
-import { ShoppingIcon } from '@/components/shopping/ShoppingIcon'
+import { Badge } from '@/components/ui/Badge'
 import { Checkbox } from '@/components/ui/Checkbox'
-import { Spinner } from '@/components/ui/Spinner'
-import { SHOPPING_URGENCY_CLASS, SHOPPING_URGENCY_SHORT } from '@/lib/fmt'
 import { cn } from '@/lib/utils'
 
-interface ShoppingItemRowProps {
+/**
+ * Una cosa da prendere: la casella la spunta con un tocco, senza conferma (si
+ * annulla dal toast), il resto della riga apre la modifica, dove si elimina.
+ */
+export function ShoppingItemRow({ name, quantity, note, urgent = false, done = false, onToggle, onEdit }: {
   name: string
-  category: string
   quantity?: string | null
   note?: string | null
-  urgency?: string
-  subtitle?: string
-  /** Riga dello storico: nome barrato, niente checkbox. */
-  bought?: boolean
-  pending?: boolean
-  onToggle?: () => void
-  onEdit?: () => void
-  onRestore?: () => void
-  onDelete?: () => void
+  urgent?: boolean
+  /** Appena spuntata: resta barrata finché la lista non torna aggiornata. */
+  done?: boolean
+  onToggle: () => void
+  onEdit: () => void
+}) {
+  return (
+    <div className="flex min-h-12 items-center">
+      <Checkbox checked={done} disabled={done} onChange={onToggle} aria-label={`Segna “${name}” come comprato`} className="disabled:cursor-default" />
+      <button type="button" onClick={onEdit} disabled={done} aria-label={`Modifica ${[name, quantity, note, urgent && 'urgente'].filter(Boolean).join(', ')}`}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 py-2 pr-3.5 text-left focus-visible:-outline-offset-3">
+        <span className="min-w-0 flex-1">
+          <span className={cn('block text-base leading-5.5 font-bold break-words', done && 'text-muted line-through')}>{name}</span>
+          {note && <span className="block text-detail break-words text-muted">{note}</span>}
+        </span>
+        {urgent && !done && <Badge variant="warning" className="shrink-0">Urgente</Badge>}
+        {quantity && <span className="max-w-[40%] shrink-0 text-right text-sm break-words text-muted">{quantity}</span>}
+      </button>
+    </div>
+  )
 }
 
-/**
- * Riga della lista: checkbox a sinistra per spuntare in un tap, il resto
- * della riga apre la modifica. Nessuna conferma sullo spunto — si annulla
- * dal toast — mentre l'eliminazione, che non è recuperabile, resta un
- * bottone separato.
- */
-export function ShoppingItemRow({
-  name,
-  category,
-  quantity,
-  note,
-  urgency = 'media',
-  subtitle,
-  bought = false,
-  pending = false,
-  onToggle,
-  onEdit,
-  onRestore,
-  onDelete,
-}: ShoppingItemRowProps) {
-  const details = [note].filter(Boolean).join(' · ')
-
+/** Una cosa già comprata: si rimette in lista o si elimina. */
+export function BoughtItemRow({ name, subtitle, pending, onRestore, onDelete }: {
+  name: string
+  subtitle: string
+  pending: boolean
+  onRestore: () => void
+  onDelete: () => void
+}) {
+  const button = 'flex size-11 shrink-0 items-center justify-center rounded-full active:bg-surface-raised disabled:opacity-50'
   return (
-    <motion.div
-      className="flex w-full items-center gap-1 pr-3"
-      animate={pending ? { opacity: 0.5 } : { opacity: 1 }}
-      transition={{ duration: 0.15 }}
-    >
-      {bought ? (
-        <span className="flex size-11 shrink-0 items-center justify-center">
-          <ShoppingIcon category={category} size="sm" />
-        </span>
-      ) : (
-        <Checkbox
-          checked={false}
-          disabled={pending}
-          onChange={() => onToggle?.()}
-          aria-label={`Segna "${name}" come comprato`}
-        />
-      )}
-
-      <button
-        type="button"
-        onClick={onEdit}
-        disabled={!onEdit || pending}
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-2.5 py-3 text-left',
-          onEdit && 'transition-colors hover:opacity-80',
-        )}
-      >
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              'block break-words text-base font-semibold',
-              bought ? 'text-muted line-through' : 'text-foreground',
-            )}
-          >
-            {name}
-          </span>
-<span className="mt-1 flex flex-wrap items-center gap-2">
-            {quantity && <span className="rounded-lg bg-surface-raised px-2 py-1 text-xs font-semibold text-foreground">{quantity}</span>}
-            {!bought && urgency === 'alta' && <span className={cn('rounded-full px-2 py-1 text-xs font-semibold', SHOPPING_URGENCY_CLASS[urgency])}>{SHOPPING_URGENCY_SHORT[urgency]}</span>}
-          </span>
-          {(details || subtitle) && (
-            <span className="mt-1 block text-sm text-muted">
-              {details}
-              {details && subtitle ? ' · ' : ''}
-              {subtitle}
-            </span>
-          )}
-        </span>
-      </button>
-
-      {pending && <Spinner size="sm" />}
-
-      {onRestore && (
-        <button
-          type="button"
-          onClick={onRestore}
-          disabled={pending}
-          aria-label={`Rimetti "${name}" in lista`}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-raised hover:text-foreground"
-        >
-          <RotateCcw className="size-4" />
-        </button>
-      )}
-
-      {onDelete && (
-        <button
-          type="button"
-          onClick={onDelete}
-          disabled={pending}
-          aria-label={`Elimina "${name}"`}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-raised hover:text-destructive"
-        >
-          <Trash2 className="size-4" />
-        </button>
-      )}
-    </motion.div>
+    <div className={cn('flex min-h-13 items-center gap-1 py-1 pr-1.5 pl-3.5', pending && 'opacity-50')}>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-row font-bold">{name}</span>
+        <span className="block truncate text-detail text-muted">{subtitle}</span>
+      </span>
+      <button type="button" onClick={onRestore} disabled={pending} aria-label={`Rimetti “${name}” in lista`} className={button}><RotateCcw className="size-5" aria-hidden /></button>
+      <button type="button" onClick={onDelete} disabled={pending} aria-label={`Elimina “${name}”`} className={button}><Trash2 className="size-5" aria-hidden /></button>
+    </div>
   )
 }

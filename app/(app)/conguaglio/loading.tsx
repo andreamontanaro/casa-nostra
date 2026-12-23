@@ -1,86 +1,21 @@
-import { SpendingRingSkeleton } from '@/components/SpendingRingSkeleton'
-import { Card } from '@/components/ui/Card'
-import { Skeleton, SkeletonPage } from '@/components/ui/Skeleton'
-import { HeaderActions } from '@/components/HeaderActions'
+import { BackHeader } from '@/components/HeaderActions'
+import { Card, Panel } from '@/components/ui/Card'
+import { Skeleton, SkeletonListRow, SkeletonPage } from '@/components/ui/Skeleton'
 
-/** Riga di una spesa da includere: checkbox, icona, importo e contributo. */
-function SelectableExpenseSkeleton({ titleClassName }: { titleClassName: string }) {
-  return (
-    <div className="flex items-start gap-2 py-4 pr-4 pl-1">
-      <div className="flex size-11 shrink-0 items-center justify-center">
-        <Skeleton className="size-[22px] rounded-md" />
-      </div>
-      <div className="pt-1">
-        <Skeleton className="size-10 shrink-0 rounded-2xl" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-x-3">
-          <Skeleton className={`h-4 rounded-md ${titleClassName}`} />
-          <Skeleton className="h-4 w-16 shrink-0 rounded-md" />
-        </div>
-        <Skeleton className="mt-2 h-3 w-2/3 rounded-md" />
-        <Skeleton className="mt-2.5 h-3 w-1/2 rounded-md" />
-      </div>
-    </div>
-  )
-}
-
-/**
- * Scheletro del conguaglio: anello grande con la legenda a sinistra, elenco
- * delle spese da includere a destra (due colonne da xl in su) e la barra
- * sticky in fondo, ferma sopra la bottom navigation come quella vera — così
- * il bottone "Registra bonifico" non salta quando i dati arrivano.
- */
+/** Scheletro di «Regola il saldo»: l'importo, i due conti, i passi e la fascia ferma in fondo. */
 export default function ConguaglioLoading() {
   return (
-    <SkeletonPage className="flex flex-col gap-5 px-4 pt-6" label="Caricamento del conguaglio">
-      <header className="flex items-start gap-3 px-1">
-        <div className="min-w-0 flex-1">
-          <Skeleton className="mb-1 h-5 w-60 max-w-full rounded-md" />
-          <Skeleton className="h-9 w-52 max-w-full rounded-lg" />
-        </div>
-        <HeaderActions />
-      </header>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[1fr_1.15fr]">
-        <Card className="p-5">
-          <SpendingRingSkeleton />
-          <div className="mt-4 flex flex-col gap-2">
-            <Skeleton className="h-4 w-full rounded-md" />
-            <Skeleton className="h-4 w-3/4 rounded-md" />
-          </div>
-          <div className="mt-3 flex min-h-11 items-center justify-center">
-            <Skeleton className="h-4 w-60 rounded-md" />
-          </div>
-        </Card>
-
-        <section className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <Skeleton className="h-5 w-44 rounded-md" />
-            <div className="flex min-h-11 items-center px-3">
-              <Skeleton className="h-4 w-32 rounded-md" />
-            </div>
-          </div>
-          <div className="mb-4 px-1">
-            <Skeleton className="h-5 w-11/12 rounded-md" />
-          </div>
-          <Card className="overflow-hidden">
-            {['w-1/2', 'w-2/3', 'w-5/12', 'w-7/12'].map((width) => (
-              <SelectableExpenseSkeleton key={width} titleClassName={width} />
-            ))}
-          </Card>
-        </section>
-      </div>
-
-      <div className="sticky bottom-[var(--dock-clearance)] z-20 glass rounded-3xl px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Skeleton className="h-4 w-40 rounded-md" />
-            <Skeleton className="mt-2 h-4 w-52 rounded-md" />
-          </div>
-          <Skeleton className="h-13 w-64 rounded-full" />
-        </div>
-      </div>
+    <SkeletonPage className="flex flex-col gap-4.5 px-4 lg:mx-auto lg:w-full lg:max-w-2xl" label="Caricamento del saldo da regolare">
+      <BackHeader title="Regola il saldo" href="/" />
+      <div className="px-1"><Skeleton className="h-5 w-52 rounded-md" /><Skeleton className="mt-2 h-14 w-48 rounded-xl" /></div>
+      <div className="flex flex-col gap-2.5 px-1">{[0, 1].map((i) => <div key={i} className="flex justify-between"><Skeleton className="h-4 w-52 rounded-md" /><Skeleton className="h-4 w-16 rounded-md" /></div>)}</div>
+      <Card className="flex flex-col gap-4.5 px-3.5 py-4">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex gap-3.5"><Skeleton className="size-7.5 shrink-0 rounded-full" /><div className="flex-1 pt-1.5"><Skeleton className="h-4.5 w-3/4 rounded-md" /><Skeleton className={`mt-3 rounded-xl ${i ? 'h-8' : 'h-11.5'}`} /></div></div>
+        ))}
+      </Card>
+      <Panel>{['w-1/2', 'w-2/5', 'w-3/5'].map((w) => <SkeletonListRow key={w} titleClassName={w} />)}</Panel>
+      <div className="action-strip"><div className="h-13 rounded-2xl bg-surface-raised" /></div>
     </SkeletonPage>
   )
 }

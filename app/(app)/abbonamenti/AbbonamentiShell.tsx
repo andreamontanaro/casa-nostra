@@ -1,56 +1,52 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { BellRing, FastForward, Pause, Play, Plus, Repeat, Trash2 } from 'lucide-react'
-import type { SubscriptionFieldErrors, SubscriptionInput, SubscriptionView } from '@/lib/subscriptions/service'
-import {
-  deleteSubscriptionAction,
-  saveSubscriptionAction,
-  setNotifyHourAction,
-  setSubscriptionActiveAction,
-} from '@/app/actions/subscriptions'
+import Link from 'next/link'
+import { FastForward, Pause, Play, Trash2 } from 'lucide-react'
+import { deleteSubscriptionAction, saveSubscriptionAction, setSubscriptionActiveAction } from '@/app/actions/subscriptions'
+import { ArrivalSheet } from '@/components/ArrivalSheet'
+import { CategoryGrid } from '@/components/CategoryGrid'
+import { AmountInput } from '@/components/ui/AmountInput'
+import { BigAmount } from '@/components/ui/BigAmount'
+import { Button } from '@/components/ui/Button'
+import { Card, Panel, SectionTitle } from '@/components/ui/Card'
+import { Dialog } from '@/components/ui/Dialog'
+import { Fab } from '@/components/ui/Fab'
+import { FIELD_CLASS, Input } from '@/components/ui/Input'
+import { ListRow } from '@/components/ui/ListRow'
+import { RadioRow } from '@/components/ui/RadioRow'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { Sheet } from '@/components/ui/Sheet'
+import { subscriptionArrival } from '@/lib/arrivals'
+import { parseEuroInput, previewExpenseShares } from '@/lib/expense-input'
+import { DEFAULT_SPLIT, formatDateShort, formatEur, splitPhrase } from '@/lib/fmt'
+import { monthTitle } from '@/lib/history-groups'
 import {
   INTERVAL_LABELS,
   INTERVAL_OPTIONS,
   REMINDER_DAYS_BEFORE,
+  addDays,
   cadenceFromDate,
   cadenceLabel,
   daysBetween,
+  daysInMonth,
   isIsoDate,
   monthlyAmount,
   relativeDays,
 } from '@/lib/subscriptions/schedule'
-import { CATEGORY_LABELS, DEFAULT_SPLIT, formatDateShort, formatEur, splitLabel } from '@/lib/fmt'
-import { parseEuroInput, previewExpenseShares } from '@/lib/expense-input'
-import { Constants, type Tables } from '@/types/database'
+import type { SubscriptionFieldErrors, SubscriptionInput, SubscriptionView } from '@/lib/subscriptions/service'
+import { personColors } from '@/lib/theme'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { HeaderActions } from '@/components/HeaderActions'
-import { CategoryIcon } from '@/components/CategoryIcon'
-import { Card } from '@/components/ui/Card'
-import { ListRow } from '@/components/ui/ListRow'
-import { Button } from '@/components/ui/Button'
-import { Sheet } from '@/components/ui/Sheet'
-import { Dialog } from '@/components/ui/Dialog'
-import { AmountInput } from '@/components/ui/AmountInput'
-import { Input } from '@/components/ui/Input'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { AnticipateChargeSheet } from '@/components/AnticipateChargeSheet'
+import { Constants, type Tables } from '@/types/database'
 
 type Profile = Tables<'profiles'>
 type Category = (typeof Constants.public.Enums.expense_category)[number]
 type SplitRule = (typeof Constants.public.Enums.split_rule)[number]
 
-const SPLIT_SEGMENT_LABELS: Record<SplitRule, string> = {
-  fifty_fifty: '50/50',
-  sixty_forty: '60/40',
-  custom: 'Personalizza',
-  full_other: "Tutto a carico dell'altra persona",
-}
-
-function hourLabel(hour: number) {
-  return `${String(hour).padStart(2, '0')}:00`
-}
+const SPLIT_ORDER: SplitRule[] = ['sixty_forty', 'fifty_fifty', 'full_other', 'custom']
+const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+const every = (months: number) => (months === 1 ? 'ogni mese' : months === 12 ? 'ogni anno' : `ogni ${months} mesi`)
 
 interface Props {
   subscriptions: SubscriptionView[]
@@ -58,102 +54,78 @@ interface Props {
   profiles: Profile[]
   currentUserId: string
   today: string
+  /** `net_position` di chi guarda, per l'anteprima di un anticipo. */
+  net: number | null
   telegramConfigured: boolean
 }
 
-export function AbbonamentiShell({ subscriptions, notifyHour, profiles, currentUserId, today, telegramConfigured }: Props) {
+export function AbbonamentiShell({ subscriptions, notifyHour, profiles, currentUserId, today, net, telegramConfigured }: Props) {
   // `sub: null` = nuovo abbonamento. `key` cambia a ogni apertura, così il
   // foglio riparte dai dati giusti ma chiudendosi resta montato e scivola giù.
-  const [sheet, setSheet] = useState<{ open: boolean; sub: SubscriptionView | null; key: number }>({
-    open: false,
-    sub: null,
-    key: 0,
-  })
+  const [sheet, setSheet] = useState<{ open: boolean; sub: SubscriptionView | null; key: number }>({ open: false, sub: null, key: 0 })
   const openSheet = (sub: SubscriptionView | null) => setSheet((s) => ({ open: true, sub, key: s.key + 1 }))
   // Il foglio dell'anticipo, aperto dal foglio di modifica (che intanto si chiude).
-  const [anticipate, setAnticipate] = useState<{ open: boolean; sub: SubscriptionView | null; key: number }>({
-    open: false,
-    sub: null,
-    key: 0,
-  })
+  const [anticipate, setAnticipate] = useState<{ open: boolean; sub: SubscriptionView | null; key: number }>({ open: false, sub: null, key: 0 })
+  const colors = personColors(profiles)
   const active = subscriptions.filter((s) => s.active)
   const monthly = active.reduce((sum, s) => sum + monthlyAmount(Number(s.amount), s.interval_months), 0)
-  const nameOf = (id: string) => (id === currentUserId ? 'te' : profiles.find((p) => p.id === id)?.display_name ?? '?')
-  const otherOf = (id: string) => profiles.find((p) => p.id !== id)?.display_name
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-24 lg:pb-8">
-      <header className="flex items-center gap-3">
-        <h1 className="min-w-0 flex-1 font-display text-3xl font-semibold tracking-tight">Abbonamenti</h1>
-        <HeaderActions />
-      </header>
+    <>
+      {active.length > 0 && (
+        <div className="flex items-end justify-between gap-3 px-1 pt-1.5">
+          <div className="min-w-0">
+            <p className="text-sm text-muted">Al mese, in media</p>
+            <BigAmount value={monthly} max={2.375} />
+          </div>
+          <p className="mb-1.5 shrink-0 text-sm text-muted">{active.length} {active.length === 1 ? 'attivo' : 'attivi'}</p>
+        </div>
+      )}
 
-      <p className="-mt-2 text-sm text-muted">
-        Le spese che arrivano da sole, come Internet o lo streaming: il giorno dell’addebito si registrano
-        nello storico e il gruppo Telegram lo sa. {REMINDER_DAYS_BEFORE} giorni prima arriva un promemoria.
+      {subscriptions.length === 0 && (
+        <Card className="px-6 py-10 text-center">
+          <p className="font-display text-xl font-bold">Nessun abbonamento</p>
+          <p className="mt-1.5 text-sm text-muted">Internet, streaming, assicurazione: li aggiungi una volta e si segnano da soli.</p>
+        </Card>
+      )}
+
+      {groupByMonth(subscriptions, today).map(({ title, items }) => (
+        <section key={title} aria-label={title} className="flex flex-col gap-2">
+          <SectionTitle title={title} />
+          <Panel>
+            {items.map((sub) => {
+              const days = daysBetween(today, sub.nextDue)
+              const payer = sub.paid_by === currentUserId ? 'paghi tu' : `paga ${profiles.find((p) => p.id === sub.paid_by)?.display_name ?? '—'}`
+              return (
+                <ListRow
+                  key={sub.id}
+                  onClick={() => openSheet(sub)}
+                  leading={<DateBox date={sub.nextDue} color={sub.active ? colors[sub.paid_by] : undefined} muted={!sub.active} />}
+                  title={sub.description}
+                  subtitle={[every(sub.interval_months), payer, splitPhrase(sub.split_rule, sub.paid_by, currentUserId, profiles)].join(' · ')}
+                  trailing={
+                    <>
+                      <span className="text-row font-bold">{formatEur(Number(sub.amount))}</span>
+                      {sub.active && days <= 7 && <span className="text-detail text-muted">{relativeDays(days)}</span>}
+                    </>
+                  }
+                />
+              )
+            })}
+          </Panel>
+        </section>
+      ))}
+
+      <p className="px-1 text-detail text-muted">
+        Si segnano da soli il giorno indicato, dalle {hourLabel(notifyHour)}.{' '}
+        {telegramConfigured ? `Su Telegram vi avvisiamo ${REMINDER_DAYS_BEFORE} giorni prima.` : 'Telegram non è collegato, quindi senza avvisi.'}{' '}
+        <Link href="/impostazioni#avvisi" className="-my-3 inline-flex min-h-11 items-center font-bold text-accent">Cambia l’ora</Link>
       </p>
 
-      {active.length > 0 && (
-        <Card className="flex items-end justify-between gap-3 p-5">
-          <div className="min-w-0">
-            <p className="text-sm text-muted">Al mese, in tutto</p>
-            <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{formatEur(monthly)}</p>
-          </div>
-          <p className="shrink-0 text-sm text-muted">
-            {active.length} {active.length === 1 ? 'attivo' : 'attivi'}
-          </p>
-        </Card>
-      )}
-
-      <NotifyHourCard notifyHour={notifyHour} telegramConfigured={telegramConfigured} />
-
-      {subscriptions.length > 0 ? (
-        <Card className="overflow-hidden py-1">
-          {subscriptions.map((sub) => {
-            const days = daysBetween(today, sub.nextDue)
-            return (
-              <ListRow
-                key={sub.id}
-                onClick={() => openSheet(sub)}
-                className={cn(!sub.active && 'opacity-60')}
-                leading={<CategoryIcon category={sub.category} />}
-                title={sub.description}
-                subtitle={
-                  <>
-                    {cadenceLabel(
-                      { chargeDay: sub.charge_day, intervalMonths: sub.interval_months, startMonth: sub.start_month },
-                      sub.nextDue,
-                    )}{' '}
-                    · {splitLabel(sub.split_rule, otherOf(sub.paid_by))} · paga {nameOf(sub.paid_by)}
-                  </>
-                }
-                trailing={
-                  <>
-                    <p className="text-sm font-semibold tabular-nums">{formatEur(Number(sub.amount))}</p>
-                    <p className="mt-1 text-xs text-muted">
-                      {sub.active ? (days <= 7 ? relativeDays(days) : formatDateShort(sub.nextDue)) : 'Sospeso'}
-                    </p>
-                  </>
-                }
-              />
-            )
-          })}
-        </Card>
-      ) : (
-        <Card className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-          <Repeat className="size-8 text-muted" strokeWidth={1.6} aria-hidden />
-          <p className="font-semibold">Nessun abbonamento</p>
-          <p className="text-sm text-muted">Aggiungi Internet, l’affitto del box o lo streaming: al resto pensa l’app.</p>
-        </Card>
-      )}
-
-      <Button onClick={() => openSheet(null)} className="self-stretch sm:self-end">
-        <Plus className="size-5" aria-hidden />
-        Nuovo abbonamento
-      </Button>
+      <Fab label="Nuovo abbonamento" onClick={() => openSheet(null)} />
 
       <SubscriptionSheet
-        key={sheet.key}
+        key={`modifica-${sheet.key}`}
         open={sheet.open}
         subscription={sheet.sub}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
@@ -167,65 +139,44 @@ export function AbbonamentiShell({ subscriptions, notifyHour, profiles, currentU
         }}
       />
 
-      <AnticipateChargeSheet
-        key={anticipate.key}
+      <ArrivalSheet
+        key={`anticipo-${anticipate.key}`}
         open={anticipate.open}
-        subscription={anticipate.sub}
+        arrival={anticipate.sub && subscriptionArrival(anticipate.sub, currentUserId, profiles)}
         onClose={() => setAnticipate((a) => ({ ...a, open: false }))}
         today={today}
         userId={currentUserId}
         profiles={profiles}
+        colors={colors}
+        net={net}
       />
-    </div>
+    </>
   )
 }
 
-function NotifyHourCard({ notifyHour, telegramConfigured }: { notifyHour: number; telegramConfigured: boolean }) {
-  const [hour, setHour] = useState(notifyHour)
-  const [pending, startTransition] = useTransition()
-
-  function change(value: number) {
-    const previous = hour
-    setHour(value)
-    startTransition(async () => {
-      const result = await setNotifyHourAction(value)
-      if (result.error) {
-        setHour(previous)
-        toast.error(result.error)
-      } else toast.success(`Addebiti e promemoria dalle ${hourLabel(value)}`)
-    })
-  }
-
+/** Il giorno del prossimo addebito, nel colore di chi paga. */
+function DateBox({ date, color, muted }: { date: string; color?: string; muted: boolean }) {
+  const month = new Intl.DateTimeFormat('it-IT', { month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent-muted text-accent-soft">
-          <BellRing className="size-5" aria-hidden />
-        </span>
-        <label htmlFor="notify-hour" className="min-w-0 flex-1 text-sm font-medium">
-          Ora di addebiti e promemoria
-        </label>
-        <select
-          id="notify-hour"
-          value={hour}
-          disabled={pending}
-          onChange={(e) => change(Number(e.target.value))}
-          className="h-11 shrink-0 rounded-2xl border border-border glass-field px-3 text-base font-semibold tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-50"
-        >
-          {Array.from({ length: 24 }, (_, h) => (
-            <option key={h} value={h}>
-              {hourLabel(h)}
-            </option>
-          ))}
-        </select>
-      </div>
-      {!telegramConfigured && (
-        <p className="text-xs text-muted">
-          Telegram non è collegato: le spese si registrano comunque, ma senza avvisi né promemoria.
-        </p>
-      )}
-    </Card>
+    <span data-accent={color} className={cn('flex h-11.5 w-11 shrink-0 flex-col items-center justify-center rounded-xl', muted ? 'bg-surface-raised text-muted' : 'bg-accent-muted text-accent-soft')}>
+      <span className="font-display text-[1.1875rem] leading-5 font-bold tracking-[-.02em]">{Number(date.slice(8))}</span>
+      <span className="text-[.71875rem] leading-3.5 font-bold">{month}</span>
+    </span>
   )
+}
+
+/** Questo mese, il prossimo, più avanti; quelli sospesi in fondo. */
+function groupByMonth(subscriptions: SubscriptionView[], today: string) {
+  const thisMonth = today.slice(0, 7)
+  const nextMonth = addDays(`${thisMonth}-01`, daysInMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)))).slice(0, 7)
+  const name = (month: string) => monthTitle(month).replace(/\s\d{4}$/, '')
+  const active = subscriptions.filter((s) => s.active).sort((a, b) => a.nextDue.localeCompare(b.nextDue))
+  return [
+    { title: name(thisMonth), items: active.filter((s) => s.nextDue.startsWith(thisMonth)) },
+    { title: name(nextMonth), items: active.filter((s) => s.nextDue.startsWith(nextMonth)) },
+    { title: 'Più avanti', items: active.filter((s) => s.nextDue.slice(0, 7) > nextMonth) },
+    { title: 'Sospesi', items: subscriptions.filter((s) => !s.active) },
+  ].filter((group) => group.items.length > 0)
 }
 
 // ------------------------------------------------------------
@@ -243,8 +194,7 @@ interface SheetProps {
   onAnticipate: (sub: SubscriptionView) => void
 }
 
-function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserId, today, notifyHour, onAnticipate }: SheetProps) {
-  const sub = subscription
+function SubscriptionSheet({ open, subscription: sub, onClose, profiles, currentUserId, today, notifyHour, onAnticipate }: SheetProps) {
   const [amount, setAmount] = useState(sub ? Number(sub.amount).toFixed(2).replace('.', ',') : '')
   const [description, setDescription] = useState(sub?.description ?? '')
   const [category, setCategory] = useState<Category>((sub?.category as Category) ?? 'abbonamento')
@@ -260,20 +210,20 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [pending, startTransition] = useTransition()
 
-  const otherProfile = profiles.find((p) => p.id !== paidBy)
-  const chargedToLabel = !otherProfile
-    ? SPLIT_SEGMENT_LABELS.full_other
-    : otherProfile.id === currentUserId
-      ? 'Tutto a mio carico'
-      : `Tutto a carico di ${otherProfile.display_name}`
-  const parsedAmount = parseEuroInput(amount) ?? NaN
+  const sharer = profiles.find((p) => p.id !== paidBy)
+  const parsedAmount = parseEuroInput(amount)
   const parsedCustom = parseEuroInput(customOtherShare)
-  const showShares =
-    parsedAmount > 0 && (splitRule !== 'custom' || (parsedCustom !== null && parsedCustom < parsedAmount))
   const cadenceHint = isIsoDate(nextDue)
-    ? `${cadenceLabel(cadenceFromDate(nextDue, Number(intervalMonths)), nextDue)}, alle ${hourLabel(notifyHour)}. ` +
-      'Il 29, 30 e 31 nei mesi più corti diventano l’ultimo giorno del mese.'
+    ? `${cadenceLabel(cadenceFromDate(nextDue, Number(intervalMonths)), nextDue)}, dalle ${hourLabel(notifyHour)}.` +
+      (Number(nextDue.slice(8)) > 28 ? ' Nei mesi più corti diventa l’ultimo giorno del mese.' : '')
     : 'Da questa data in poi, con la cadenza scelta.'
+
+  function hint(rule: SplitRule) {
+    if (rule === 'custom') return 'scrivi gli importi'
+    if (parsedAmount === null) return undefined
+    return previewExpenseShares(parsedAmount, rule, paidBy, parsedCustom, profiles)
+      .map((p) => `${p.id === currentUserId ? 'tu' : p.display_name} ${formatEur(p.share)}`).join(', ')
+  }
 
   function chooseCategory(next: Category) {
     setCategory(next)
@@ -281,16 +231,7 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
   }
 
   function save() {
-    const input: SubscriptionInput = {
-      amount,
-      description,
-      category,
-      splitRule,
-      customOtherShare,
-      paidBy,
-      nextDue,
-      intervalMonths,
-    }
+    const input: SubscriptionInput = { amount, description, category, splitRule, customOtherShare, paidBy, nextDue, intervalMonths }
     startTransition(async () => {
       const result = await saveSubscriptionAction(sub?.id ?? null, input)
       if (result.ok) {
@@ -319,7 +260,7 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
       const result = await deleteSubscriptionAction(sub.id)
       if (result.error) return void toast.error(result.error)
       setConfirmDelete(false)
-      toast.success('Abbonamento eliminato', { description: 'Le spese già registrate restano nello storico.' })
+      toast.success('Abbonamento eliminato', { description: 'Le spese già registrate restano.' })
       onClose()
     })
   }
@@ -329,150 +270,32 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
       <Sheet
         open={open}
         onOpenChange={(o) => !o && !pending && onClose()}
-        title={sub ? 'Modifica abbonamento' : 'Nuovo abbonamento'}
-        size="full"
+        title={sub ? sub.description : 'Nuovo abbonamento'}
         footer={
           <Button onClick={save} loading={pending} size="lg" className="w-full">
             {sub ? 'Salva modifiche' : 'Aggiungi abbonamento'}
           </Button>
         }
       >
-        <div className="flex flex-col gap-5 px-4 pb-6">
-          <AmountInput
-            name="amount"
-            value={amount}
-            onChange={setAmount}
-            disabled={pending}
-            error={fieldErrors.amount}
-            focusOnOpen={!sub}
-            size="hero"
-          />
-
-          <Input
-            label="Nome"
-            name="description"
-            placeholder="es. Internet casa"
-            maxLength={80}
-            disabled={pending}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            error={fieldErrors.description}
-          />
-
-          <div className="flex flex-col gap-2">
-            <span className="text-label font-medium text-muted">Categoria</span>
-            <div className="grid grid-cols-3 gap-2">
-              {Constants.public.Enums.expense_category.map((cat) => {
-                const isActive = category === cat
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => chooseCategory(cat)}
-                    disabled={pending}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5',
-                      'transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-50',
-                      isActive ? 'border-accent glass-lens' : 'border-border glass-field hover:border-accent/40',
-                    )}
-                  >
-                    <CategoryIcon category={cat} size="sm" />
-                    <span className={cn('w-full break-words text-center text-[clamp(.6875rem,3.2vw,.75rem)] font-medium', isActive ? 'text-accent-soft' : 'text-muted')}>
-                      {CATEGORY_LABELS[cat]}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            {fieldErrors.category && <p className="text-xs text-destructive">{fieldErrors.category}</p>}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-label font-medium text-muted">Divisione</span>
-            <SegmentedControl
-              groupId="subscription-split"
-              label="Divisione dell’abbonamento"
-              disabled={pending}
-              value={splitRule}
-              onChange={(v) => {
-                setSplitRule(v as SplitRule)
-                setSplitTouched(true)
-              }}
-              className="grid grid-cols-3"
-              options={Constants.public.Enums.split_rule.map((rule) => ({
-                value: rule,
-                label: rule === 'full_other' ? chargedToLabel : SPLIT_SEGMENT_LABELS[rule],
-                className: rule === 'full_other' ? 'col-span-3' : undefined,
-              }))}
-            />
-            {splitRule === 'custom' && (
-              <AmountInput
-                name="custom_other_share"
-                id="subscription-custom-share"
-                size="md"
-                label={`Quota di ${otherProfile?.display_name ?? 'altra persona'}`}
-                value={customOtherShare}
-                onChange={setCustomOtherShare}
-                disabled={pending}
-                error={fieldErrors.customOtherShare}
-              />
-            )}
-          </div>
-
-          {showShares && (
-            <div className="grid grid-cols-2 gap-3 rounded-2xl bg-accent-muted p-4" aria-live="polite" aria-label="Anteprima delle quote">
-              {previewExpenseShares(parsedAmount, splitRule, paidBy, parsedCustom, profiles).map((person) => (
-                <div key={person.id}>
-                  <p className="break-words text-xs text-accent-soft">{person.id === currentUserId ? 'La tua quota' : person.display_name}</p>
-                  <p className="mt-1 text-lg font-semibold tabular-nums text-accent-soft">{formatEur(person.share)}</p>
-                </div>
-              ))}
-            </div>
+        <div className="flex flex-col gap-4.5 px-4 pt-1 pb-4">
+          {sub?.canAnticipate && (
+            <button type="button" onClick={() => onAnticipate(sub)} disabled={pending}
+              className="flex min-h-15 items-center gap-3 rounded-card bg-accent-muted px-3.5 py-2.5 text-left text-accent-soft disabled:opacity-50">
+              <FastForward className="size-5.5 shrink-0" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-row font-bold">Anticipa l’addebito</span>
+                <span className="block text-detail">Arriva {relativeDays(daysBetween(today, sub.nextDue))}. Puoi metterlo nel saldo già adesso.</span>
+              </span>
+            </button>
           )}
 
-          <div className="flex flex-col gap-2">
-            <span className="text-label font-medium text-muted">Addebito su</span>
-            <div className="flex gap-2">
-              {profiles.map((p) => {
-                const isActive = paidBy === p.id
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPaidBy(p.id)}
-                    disabled={pending}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'flex min-w-0 flex-1 items-center justify-center break-words rounded-2xl border px-2 py-3 text-sm font-medium',
-                      'transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97] disabled:opacity-50',
-                      isActive ? 'border-accent glass-lens text-accent-soft' : 'border-border glass-field text-muted hover:border-accent/40',
-                    )}
-                  >
-                    {p.id === currentUserId ? 'Io' : p.display_name}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <Input label="Nome" name="description" id="subscription-name" placeholder="Internet casa" maxLength={80} autoComplete="off" autoCapitalize="sentences" disabled={pending}
+            value={description} onChange={(e) => setDescription(e.target.value)} error={fieldErrors.description} />
 
-          <div className="flex flex-col gap-2">
-            <span className="text-label font-medium text-muted">Ogni quanto</span>
-            <SegmentedControl
-              groupId="subscription-interval"
-              label="Frequenza dell’addebito"
-              disabled={pending}
-              value={intervalMonths}
-              onChange={setIntervalMonths}
-              className="grid grid-cols-3"
-              options={INTERVAL_OPTIONS.map((n) => ({ value: String(n), label: INTERVAL_LABELS[n] }))}
-            />
-          </div>
+          <AmountInput label="Importo di ogni addebito" name="amount" id="subscription-amount" value={amount} onChange={setAmount} disabled={pending} error={fieldErrors.amount} />
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="subscription-next-due" className="text-label font-medium text-muted">
-              Prossimo addebito
-            </label>
+            <label htmlFor="subscription-next-due" className="px-1 text-detail font-semibold text-muted">Prossimo addebito</label>
             <input
               id="subscription-next-due"
               type="date"
@@ -481,55 +304,51 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
               disabled={pending}
               onChange={(e) => setNextDue(e.target.value)}
               aria-invalid={Boolean(fieldErrors.nextDue) || undefined}
-              className={cn(
-                'h-12 w-full rounded-2xl border glass-field px-4 text-base text-foreground',
-                'focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:opacity-50',
-                fieldErrors.nextDue ? 'border-destructive' : 'border-border',
-              )}
+              aria-describedby="subscription-next-due-hint"
+              className={cn(FIELD_CLASS, fieldErrors.nextDue && 'outline-2 -outline-offset-1 outline-destructive')}
             />
-            {fieldErrors.nextDue ? (
-              <p className="text-xs text-destructive">{fieldErrors.nextDue}</p>
-            ) : (
-              <p className="text-xs text-muted">{cadenceHint}</p>
-            )}
+            <p id="subscription-next-due-hint" className={cn('px-1 text-detail', fieldErrors.nextDue ? 'font-semibold text-destructive' : 'text-muted')}>{fieldErrors.nextDue ?? cadenceHint}</p>
           </div>
 
-          {sub?.canAnticipate && (
-            <div className="flex flex-col gap-2 rounded-2xl bg-accent-muted p-4">
-              <p className="text-sm text-accent-soft">
-                L’addebito arriva {relativeDays(daysBetween(today, sub.nextDue))}, il {formatDateShort(sub.nextDue)}. Puoi
-                registrarlo già adesso: entra subito nel saldo e quel giorno non si ripete.
-              </p>
-              <Button variant="primary" size="sm" className="self-start" onClick={() => onAnticipate(sub)} disabled={pending}>
-                <FastForward className="size-4" aria-hidden />
-                Anticipa l’addebito
-              </Button>
-            </div>
-          )}
+          <Group label="Ogni quanto">
+            <SegmentedControl label="Ogni quanto" disabled={pending} value={intervalMonths} onChange={setIntervalMonths} className="grid grid-cols-3"
+              options={INTERVAL_OPTIONS.map((n) => ({ value: String(n), label: INTERVAL_LABELS[n] }))} />
+          </Group>
+
+          <Group label="Chi paga">
+            <SegmentedControl label="Chi paga" disabled={pending} value={paidBy} onChange={setPaidBy}
+              options={[...profiles].sort((a) => (a.id === currentUserId ? -1 : 1)).map((p) => ({ value: p.id, label: p.id === currentUserId ? 'Tu' : p.display_name }))} />
+          </Group>
+
+          <Group label="Divisione">
+            {SPLIT_ORDER.map((rule) => (
+              <RadioRow key={rule} compact name="subscription-split" checked={splitRule === rule} disabled={pending}
+                onSelect={() => { setSplitRule(rule); setSplitTouched(true) }}
+                title={splitPhrase(rule, paidBy, currentUserId, profiles)} hint={hint(rule)} />
+            ))}
+            {splitRule === 'custom' && (
+              <AmountInput name="custom_other_share" id="subscription-custom-share"
+                label={sharer?.id === currentUserId ? 'La tua quota' : `Quota di ${sharer?.display_name ?? 'chi non paga'}`}
+                value={customOtherShare} onChange={setCustomOtherShare} disabled={pending} error={fieldErrors.customOtherShare} />
+            )}
+          </Group>
+
+          <Group label="Categoria">
+            <CategoryGrid value={category} onChange={chooseCategory} disabled={pending} />
+          </Group>
 
           {sub && (
-            <div className="flex flex-col gap-2 border-t border-border pt-5">
-              {sub.lastChargedOn && (
-                <p className="text-xs text-muted">
-                  Ultimo addebito registrato: {formatDateShort(sub.lastChargedOn)}.
-                </p>
-              )}
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="flex-1" onClick={toggleActive} disabled={pending}>
-                  {sub.active ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="flex gap-2.5">
+                <Button variant="outline" className="min-w-0 flex-1 px-3" onClick={toggleActive} disabled={pending}>
+                  {sub.active ? <Pause className="size-4.5" aria-hidden /> : <Play className="size-4.5" aria-hidden />}
                   {sub.active ? 'Sospendi' : 'Riattiva'}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="flex-1 text-destructive"
-                  onClick={() => setConfirmDelete(true)}
-                  disabled={pending}
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                  Elimina
+                <Button variant="ghost" className="min-w-0 flex-1 px-3 text-destructive" onClick={() => setConfirmDelete(true)} disabled={pending}>
+                  <Trash2 className="size-4.5" aria-hidden />Elimina
                 </Button>
               </div>
+              {sub.lastChargedOn && <p className="px-1 text-center text-detail text-muted">Ultimo addebito registrato il {formatDateShort(sub.lastChargedOn)}.</p>}
             </div>
           )}
         </div>
@@ -539,7 +358,7 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title="Eliminare l’abbonamento?"
-        description="Non si registreranno più spese da questo abbonamento. Quelle già registrate restano nello storico."
+        description="Non si registreranno più spese da questo abbonamento. Quelle già registrate restano."
         confirmLabel="Elimina"
         confirmVariant="destructive"
         onConfirm={remove}
@@ -547,4 +366,8 @@ function SubscriptionSheet({ open, subscription, onClose, profiles, currentUserI
       />
     </>
   )
+}
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="flex flex-col gap-1.5"><p aria-hidden className="px-1 text-detail font-semibold text-muted">{label}</p>{children}</div>
 }

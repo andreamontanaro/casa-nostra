@@ -9,7 +9,7 @@ const {
 } = await loadTs('../lib/energy/readings.ts')
 const { deriveSessionKey, credentialsFingerprint, sealJson, openJson } = await loadTs('../lib/energy/crypto.ts')
 const { CookieJar, formFields, fieldsFor } = await loadTs('../lib/energy/fastweb.ts')
-const { historyScale, hourTicks, nearestIndex, segments, summarize, halfHourRows } = await loadTs('../lib/energy/history.ts')
+const { historyScale, nearestIndex, segments, summarize, halfHourRows } = await loadTs('../lib/energy/history.ts')
 
 // ─── Batteria ─────────────────────────────────────────────────
 
@@ -238,11 +238,6 @@ test('la scala segue il picco e mostra il limite solo quando ci si avvicina', ()
   assert.ok(near.topWatts >= 3000)
   assert.equal(near.ticks[near.ticks.length - 1], near.topWatts)
   assert.ok(near.ticks.length <= 8)
-})
-
-test('le tacche sono le ore piene della finestra', () => {
-  const ticks = hourTicks(Date.parse('2026-10-19T09:22:44Z'), Date.parse('2026-10-19T15:20:41Z'))
-  assert.deepEqual(ticks.map((t) => new Date(t).toISOString().slice(11, 16)), ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'])
 })
 
 test('il cursore va sul punto più vicino', () => {

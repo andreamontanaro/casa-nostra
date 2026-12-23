@@ -21,11 +21,11 @@ const manrope = localFont({
   style: 'normal',
 })
 
-const fraunces = localFont({
-  src: './fonts/fraunces.woff2',
+const bricolage = localFont({
+  src: './fonts/bricolage-grotesque-latin.woff2',
   display: 'swap',
-  variable: '--font-fraunces',
-  weight: '100 900',
+  variable: '--font-bricolage',
+  weight: '200 800',
   style: 'normal',
 })
 
@@ -69,32 +69,27 @@ export const viewport: Viewport = {
   ],
 }
 
-// Anche la barra di sistema segue il tema manuale, già prima del primo paint.
-const themeColors = JSON.stringify(Object.fromEntries(
-  ACCENTS.map((a) => [a.id, [a.bgLight, a.bgDark]]),
-))
+// Tema e colore di chi guarda, già prima del primo paint. Il colore vero è sul
+// profilo: qui si usa la copia lasciata sul dispositivo (components/People).
 const themeInitScript = `(function(){try{
   var d=document.documentElement,t=localStorage.getItem('theme'),a=localStorage.getItem('${ACCENT_STORAGE_KEY}');
-  var colors=${themeColors};
   if(t==='dark'||t==='light') d.dataset.theme=t;
-  if(Object.prototype.hasOwnProperty.call(colors,a)&&a!=='${DEFAULT_ACCENT}') d.dataset.accent=a;
+  if(${JSON.stringify(ACCENTS.map((a) => a.id))}.indexOf(a)>=0) d.dataset.accent=a;
   function sync(){
-    var pair=colors[d.dataset.accent||'${DEFAULT_ACCENT}'];
     document.querySelectorAll('meta[name="theme-color"]').forEach(function(meta){
       var dark=d.dataset.theme?d.dataset.theme==='dark':meta.media.indexOf('dark')>=0;
-      meta.content=pair[dark?1:0];
+      meta.content=dark?'${THEME_COLOR_DARK}':'${THEME_COLOR_LIGHT}';
     });
   }
   sync();
-  document.addEventListener('DOMContentLoaded',sync);
+  document.addEventListener('DOMContentLoaded',function(){ if(!d.dataset.top) sync() });
 }catch(e){}})();`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // `suppressHydrationWarning`: data-theme e data-accent li scrive lo script
-    // qui sotto prima dell'idratazione, quindi non sono nell'HTML del server.
+    // qui sotto prima dell'idratazione, quindi possono differire dal server.
     // Vale solo per gli attributi di <html>, non per i figli.
-    <html lang="it" className={`h-full ${manrope.variable} ${fraunces.variable}`} suppressHydrationWarning>
+    <html lang="it" data-accent={DEFAULT_ACCENT} className={`h-full ${manrope.variable} ${bricolage.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />

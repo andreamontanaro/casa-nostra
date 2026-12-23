@@ -10,50 +10,29 @@ interface ListRowProps {
   // nessuno dei due, un semplice contenitore statico.
   href?: string
   onClick?: () => void
+  /** Titolo e sottotitolo interi, a capo: per i dettagli, non per gli elenchi. */
+  wrap?: boolean
   className?: string
 }
 
-const base =
-  'flex w-full items-center gap-2.5 px-3 py-3.5 sm:gap-3 sm:px-4 text-left transition-colors'
-const interactive = 'hover:bg-foreground/5 active:bg-foreground/10 focus-visible:-outline-offset-2'
+const base = 'flex min-h-15.5 w-full items-center gap-3 px-3.5 py-2 text-left'
+const interactive = 'transition-colors active:bg-surface-raised focus-visible:-outline-offset-3'
 
-export function ListRow({
-  leading,
-  title,
-  subtitle,
-  trailing,
-  href,
-  onClick,
-  className,
-}: ListRowProps) {
+/** La riga di un elenco. Sta dentro un `Panel`, che mette i divisori. */
+export function ListRow({ leading, title, subtitle, trailing, href, onClick, wrap = false, className }: ListRowProps) {
+  const flow = wrap ? 'break-words' : 'truncate'
   const content = (
     <>
       {leading}
-      <div className="min-w-0 flex-1">
-        <div className="line-clamp-2 break-words text-sm font-semibold text-foreground">
-          {title}
-        </div>
-        {subtitle && (
-          <div className="mt-1 break-words text-xs text-muted">{subtitle}</div>
-        )}
-      </div>
-      {trailing && <div className="shrink-0 text-right">{trailing}</div>}
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className={cn('text-row font-bold', flow)}>{title}</span>
+        {subtitle && <span className={cn('text-detail text-muted', flow)}>{subtitle}</span>}
+      </span>
+      {trailing && <span className="flex shrink-0 flex-col items-end gap-px text-right tabular-nums">{trailing}</span>}
     </>
   )
 
-  if (href) {
-    return (
-      <IntentLink href={href} className={cn(base, interactive, className)}>
-        {content}
-      </IntentLink>
-    )
-  }
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={cn(base, interactive, className)}>
-        {content}
-      </button>
-    )
-  }
+  if (href) return <IntentLink href={href} className={cn(base, interactive, className)}>{content}</IntentLink>
+  if (onClick) return <button type="button" onClick={onClick} className={cn(base, interactive, className)}>{content}</button>
   return <div className={cn(base, className)}>{content}</div>
 }

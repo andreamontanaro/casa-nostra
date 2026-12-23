@@ -2,33 +2,24 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { House } from 'lucide-react'
-import { NAV_PRIMARY, NAV_SECONDARY, activeNavHref } from '@/lib/nav'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { AccentPicker } from '@/components/AccentPicker'
+import { NAV_ITEMS, activeNavHref } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
+/** Su desktop le stesse cinque sezioni della barra, in colonna. */
 export function DesktopNav() {
-  const pathname = usePathname()
-  const items = [...NAV_PRIMARY, ...NAV_SECONDARY]
-  const active = activeNavHref(pathname, items)
+  const active = activeNavHref(usePathname())
   return (
-    <aside className="glass no-scrollbar fixed top-[max(1rem,env(safe-area-inset-top))] bottom-[max(1rem,var(--safe-bottom))] left-[max(1rem,calc((100vw-72rem)/2+1rem))] hidden w-56 flex-col gap-4 overflow-y-auto rounded-[2rem] p-3 lg:flex">
-      {/* Senza top bar il nome dell'app sta qui, in cima alla colonna. */}
-      <Link href="/" className="flex min-h-12 items-center gap-2.5 px-2">
-        <span className="flex size-9 items-center justify-center rounded-full glass-icon bg-accent-muted text-accent"><House className="size-5" aria-hidden /></span>
-        <span className="font-display text-xl font-semibold tracking-tight text-foreground">Casa Nostra<span className="text-accent">.</span></span>
-      </Link>
-      <nav aria-label="Navigazione principale" className="flex flex-col gap-1">
-        {items.map(({ href, label, icon: Icon }) => (
+    <aside className="no-scrollbar fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-6 overflow-y-auto border-r border-border bg-surface px-3 py-6 lg:flex">
+      <Link href="/" className="flex min-h-11 items-center px-3 font-display text-xl font-bold tracking-[-.02em]">Casa Nostra</Link>
+      <nav aria-label="Sezioni" className="flex flex-col gap-1">
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={active === href ? 'page' : undefined}
-            className={cn('flex min-h-12 items-center gap-3 rounded-full px-4 text-sm font-medium transition-colors',
-              active === href ? 'glass-lens font-semibold text-accent-soft' : 'text-muted hover:bg-surface')}>
-            <Icon className="size-5" aria-hidden />{label}
+            className={cn('flex min-h-12 items-center gap-3 rounded-field px-3 text-row transition-colors',
+              active === href ? 'bg-accent-muted font-bold text-accent-soft' : 'font-semibold text-muted hover:bg-surface-raised')}>
+            <Icon className="size-5" strokeWidth={active === href ? 2.3 : 1.9} aria-hidden />{label}
           </Link>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2"><ThemeToggle /><AccentPicker /></div>
     </aside>
   )
 }

@@ -376,6 +376,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          color: string | null
           created_at: string
           display_name: string
           higher_income: boolean
@@ -385,6 +386,7 @@ export type Database = {
           works_from_home: boolean
         }
         Insert: {
+          color?: string | null
           created_at?: string
           display_name: string
           higher_income?: boolean
@@ -394,6 +396,7 @@ export type Database = {
           works_from_home?: boolean
         }
         Update: {
+          color?: string | null
           created_at?: string
           display_name?: string
           higher_income?: boolean

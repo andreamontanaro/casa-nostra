@@ -1,29 +1,24 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowLeftRight, ChevronRight } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight } from 'lucide-react'
 import {
-  getExpenseShares,
-  getExpenseById,
-  getProfiles,
   getCurrentUser,
   getExpenseAttachments,
+  getExpenseById,
+  getExpenseShares,
+  getOpenBalance,
+  getProfiles,
 } from '@/lib/queries'
-import { EditExpenseSheet } from '@/components/expense/EditExpenseSheet'
 import { AttachmentList } from '@/components/AttachmentList'
 import { CategoryIcon } from '@/components/CategoryIcon'
-import { AmountDisplay } from '@/components/ui/AmountDisplay'
-import { Badge } from '@/components/ui/Badge'
-import { Card } from '@/components/ui/Card'
+import { EditExpenseSheet } from '@/components/expense/EditExpenseSheet'
+import { BackHeader } from '@/components/HeaderActions'
+import { ShareBar } from '@/components/ShareBar'
+import { Card, Panel, SectionTitle } from '@/components/ui/Card'
 import { ListRow } from '@/components/ui/ListRow'
-import { formatDate, formatDateTime, formatEur, CATEGORY_LABELS, SPLIT_LABELS, splitLabel } from '@/lib/fmt'
-import { HeaderActions } from '@/components/HeaderActions'
-
-function expenseSplitLabel(expense: { split_rule: string; custom_other_share: number | null }, chargedToName?: string) {
-  if (expense.split_rule === 'custom' && expense.custom_other_share != null) {
-    return `${SPLIT_LABELS['custom']} (${formatEur(expense.custom_other_share)})`
-  }
-  return splitLabel(expense.split_rule, chargedToName)
-}
+import { CATEGORY_LABELS, formatDate, formatDateTime, formatEur, splitPhrase, todayISO } from '@/lib/fmt'
+import { expenseContribution } from '@/lib/spending'
+import { personColors } from '@/lib/theme'
+import { waitsForDate } from '@/lib/upcoming-expenses'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -33,22 +28,30 @@ interface Props {
 export default async function SpesaDetailPage({ params, searchParams }: Props) {
   const { id } = await params
   const { ritorno } = await searchParams
-  // Si torna da dove si è arrivati: la home o lo storico con i suoi filtri.
-  const returnHref = ritorno === '/' || ritorno === '/spese' || ritorno?.startsWith('/spese?') ? ritorno : '/spese'
+  // Si torna da dove si è arrivati: Oggi, il saldo o Spese con i suoi filtri.
+  const returnHref = ritorno === '/' || ritorno === '/spese' || ritorno === '/conguaglio' || ritorno?.startsWith('/spese?') ? ritorno : '/spese'
 
-  const [expense, profiles, user, attachments, shares] = await Promise.all([
+  const [expense, profiles, user, attachments, shares, balance] = await Promise.all([
     getExpenseById(id).catch(() => null),
     getProfiles(),
     getCurrentUser(),
     getExpenseAttachments(id).catch(() => []),
     getExpenseShares(id),
+    getOpenBalance().catch(() => []),
   ])
 
   if (!expense || !user) notFound()
 
-  const paidByProfile = profiles.find((p) => p.id === expense.paid_by)
-  const isSettled = expense.settlement_id !== null
+  const colors = personColors(profiles)
+  const payer = profiles.find((p) => p.id === expense.paid_by)
+  const other = profiles.find((p) => p.id !== user.id)
   const { settlement } = expense
+  const waiting = waitsForDate(expense, todayISO())
+  const shareOf = (userId?: string) => shares.find((s) => s.user_id === userId)?.user_share ?? null
+  const mine = shareOf(user.id)
+  const theirs = shareOf(other?.id)
+  const contribution = mine === null ? null : expenseContribution(expense, mine, user.id)
+  const net = balance.find((r) => r.user_id === user.id)?.net_position ?? null
   // `updated_at` si muove anche quando un conguaglio chiude la spesa: la RPC
   // gira in una transazione sola, quindi in quel caso coincide al microsecondo
   // con `settled_at` e non è una modifica di nessuno.
@@ -56,119 +59,87 @@ export default async function SpesaDetailPage({ params, searchParams }: Props) {
   const edited = updatedAt !== Date.parse(expense.created_at)
     && (!settlement || updatedAt !== Date.parse(settlement.settled_at))
 
-  return (
-    <div className="flex flex-col pb-4">
-      <header className="flex items-center gap-3 px-4 pt-6 pb-4">
-        <Link
-          href={returnHref}
-          className="glass-control flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-raised"
-          aria-label={returnHref === '/' ? 'Torna alla home' : 'Torna allo storico'}
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <h1 className="min-w-0 flex-1 text-lg font-semibold leading-tight text-foreground">
-          Dettaglio spesa
-        </h1>
-        <HeaderActions />
-      </header>
+  const effect = settlement ? 'Saldata: non pesa più sul saldo.'
+    : contribution === null ? null
+      : contribution === 0 ? 'Non sposta il saldo.'
+        : `${contribution > 0 ? (waiting ? 'Riceverai' : 'Ricevi') : waiting ? 'Dovrai' : 'Devi'} ${formatEur(Math.abs(contribution))}${waiting ? `, dal ${formatDate(expense.expense_date).replace(/\s\d{4}$/, '')}` : ''}.`
 
-      {/* Hero recap */}
-      <section className="px-4 pb-5">
-        <div className="flex items-start gap-4">
-          <CategoryIcon category={expense.category} size="lg" />
+  return (
+    <div className="flex flex-col gap-5 px-4 lg:mx-auto lg:w-full lg:max-w-2xl">
+      <BackHeader title="Spesa" href={returnHref} />
+
+      <section className="flex flex-col gap-3 px-1">
+        <div className="flex items-center gap-3">
+          <CategoryIcon category={expense.category} color={colors[expense.paid_by]} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="break-words text-title font-semibold text-foreground">
-              {expense.description}
-            </p>
-            <p className="mt-0.5 text-xs text-muted">
-              {formatDate(expense.expense_date)}
-            </p>
+            <h2 className="break-words text-lg leading-6 font-extrabold">{expense.description}</h2>
+            <p className="text-sm text-muted">{formatDate(expense.expense_date)}</p>
           </div>
-          <Badge variant={isSettled ? 'muted' : 'positive'}>
-            {isSettled ? 'Saldata' : 'Aperta'}
-          </Badge>
         </div>
-        <div className="mt-4">
-          <AmountDisplay value={expense.amount} size="display-sm" />
-        </div>
+        <p className="font-display text-display font-bold tracking-[-.035em] whitespace-nowrap tabular-nums" style={{ fontSize: `min(3.375rem, calc((100vw - 3rem) / ${Math.max(4, formatEur(expense.amount).length * 0.52)}))` }}>{formatEur(expense.amount)}</p>
       </section>
 
-      {/* Transaction detail */}
-      <div className="px-4 pb-5">
-        <Card className="overflow-hidden p-0">
-          <ListRow
-            title={<span className="font-normal text-muted">Pagato da</span>}
-            trailing={
-              <span className="text-sm font-semibold text-foreground">
-                {paidByProfile?.display_name ?? '—'}
-              </span>
-            }
-          />
-          <ListRow
-            title={<span className="font-normal text-muted">Categoria</span>}
-            trailing={
-              <span className="text-sm font-semibold text-foreground">
-                {CATEGORY_LABELS[expense.category]}
-              </span>
-            }
-          />
-          <ListRow
-            title={<span className="font-normal text-muted">Divisione</span>}
-            trailing={
-              <span className="text-sm font-semibold text-foreground">
-                {expenseSplitLabel(expense, profiles.find((p) => p.id !== expense.paid_by)?.display_name)}
-              </span>
-            }
-          />
-          <ListRow
-            title={<span className="font-normal text-muted">Importo</span>}
-            trailing={
-              <span className="text-sm font-semibold tabular-nums text-foreground">
-                {formatEur(expense.amount)}
-              </span>
-            }
-          />
-        </Card>
-      </div>
-
-      {attachments.length > 0 && (
-        <div className="flex flex-col gap-2 px-4 pb-5">
-          <span className="text-label font-medium text-muted">Allegati</span>
-          <AttachmentList attachments={attachments} readOnly={isSettled} />
-        </div>
-      )}
-
-      <section className="px-4 pb-4"><h2 className="mb-3 font-semibold">Come la dividete</h2><Card className="grid grid-cols-2 gap-4 p-5">
-        {shares.map((share) => <div key={share.user_id}><p className="text-sm text-muted">{profiles.find((p) => p.id === share.user_id)?.display_name ?? '—'}</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEur(share.user_share ?? 0)}</p></div>)}
-      </Card></section>
-
-      {settlement && (
-        <section className="px-4 pb-4">
-          <h2 className="mb-3 font-semibold">Conguaglio</h2>
-          <Card className="overflow-hidden p-0">
-            <ListRow
-              href={`/spese?conguaglio=${settlement.id}`}
-              leading={<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-muted text-accent-soft"><ArrowLeftRight className="size-5" aria-hidden /></span>}
-              title={`Saldata il ${formatDate(settlement.settled_at)}`}
-              subtitle={`${settlement.from_user?.display_name ?? '—'} ha versato ${formatEur(settlement.amount)} a ${settlement.to_user?.display_name ?? '—'} · vedi le spese chiuse`}
-              trailing={<ChevronRight className="size-5 text-muted" aria-hidden />}
-            />
+      {mine !== null && theirs !== null && (
+        <section aria-labelledby="spesa-quote">
+          <Card className="p-4">
+            <h3 id="spesa-quote" className="sr-only">Come la dividete</h3>
+            <ShareBar mine={mine} theirs={theirs} otherName={other?.display_name ?? 'L’altra persona'} otherColor={other && colors[other.id]} />
+            {effect && <p className="mt-1 text-sm text-muted">{effect}</p>}
           </Card>
         </section>
       )}
 
-      <p className="px-5 pb-1 text-xs leading-relaxed text-muted">
+      <Panel>
+        <Fact label="Ha pagato" value={expense.paid_by === user.id ? 'Tu' : payer?.display_name ?? '—'} />
+        <Fact label="Divisione" value={splitPhrase(expense.split_rule, expense.paid_by, user.id, profiles)} />
+        <Fact label="Categoria" value={CATEGORY_LABELS[expense.category]} />
+      </Panel>
+
+      {attachments.length > 0 && (
+        <section aria-labelledby="spesa-allegati" className="flex flex-col gap-2">
+          <SectionTitle id="spesa-allegati" as="h3" title="Allegati" />
+          <AttachmentList attachments={attachments} readOnly={expense.settlement_id !== null} />
+        </section>
+      )}
+
+      {settlement && (
+        <Panel>
+          <ListRow
+            wrap
+            href={`/spese?conguaglio=${settlement.id}`}
+            leading={<span className="flex size-10.5 shrink-0 items-center justify-center rounded-xl bg-surface-raised"><ArrowLeftRight className="size-5" aria-hidden /></span>}
+            title={`Saldata il ${formatDate(settlement.settled_at)}`}
+            subtitle={`${settlement.from_user?.display_name ?? '—'} ha versato ${formatEur(settlement.amount)} a ${settlement.to_user?.display_name ?? '—'}`}
+            trailing={<ChevronRight className="size-5 text-muted" aria-hidden />}
+          />
+        </Panel>
+      )}
+
+      <p className="px-1 text-detail text-muted">
         Aggiunta{expense.created_by_profile ? ` da ${expense.created_by_profile.display_name}` : ''} il {formatDateTime(expense.created_at)}
         {edited && <> · modificata il {formatDateTime(expense.updated_at)}</>}
+        {settlement && '. Una spesa saldata non si può più modificare.'}
       </p>
 
-      <EditExpenseSheet
-        expense={expense}
-        profiles={profiles}
-        currentUserId={user.id}
-        attachmentCount={attachments.length}
-        returnHref={returnHref}
-      />
+      {!settlement && (
+        <EditExpenseSheet
+          expense={expense}
+          profiles={profiles}
+          currentUserId={user.id}
+          attachmentCount={attachments.length}
+          returnHref={returnHref}
+          net={net === null || contribution === null ? null : Math.round((net - (waiting ? 0 : contribution)) * 100) / 100}
+        />
+      )}
+    </div>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-h-13 items-center justify-between gap-4 px-3.5 py-2">
+      <span className="text-row text-muted">{label}</span>
+      <span className="min-w-0 text-right text-row font-bold break-words">{value}</span>
     </div>
   )
 }

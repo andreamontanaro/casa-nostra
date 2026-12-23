@@ -30,11 +30,25 @@ interface SheetProps {
   // Barra azioni sticky in fondo (sopra la safe-area): resta visibile
   // mentre il corpo scrolla, anche con tastiera aperta.
   footer?: React.ReactNode
-  // `auto` = altezza guidata dal contenuto (bottom-sheet); `full` = quasi
-  // schermo intero (form amount-first). In entrambi i casi l'altezza si
-  // accorcia da sola quando compare la tastiera.
+  // `auto` = altezza guidata dal contenuto (bottom-sheet); `full` = schermo
+  // intero (la spesa): il contenuto si organizza da sé, comincia con
+  // `FullSheetHeader` e tiene ferma la parte in fondo. In entrambi i casi
+  // l'altezza si accorcia da sola quando compare la tastiera.
   size?: 'auto' | 'full'
   className?: string
+}
+
+/** La testa di una sheet a schermo intero: ×, titolo, un'azione a destra. */
+export function FullSheetHeader({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1 px-2 pt-1.5">
+      <DialogPrimitive.Close aria-label="Chiudi" className="flex size-11 shrink-0 items-center justify-center rounded-full active:bg-surface-raised">
+        <X className="size-6" aria-hidden />
+      </DialogPrimitive.Close>
+      <DialogPrimitive.Title className="min-w-0 flex-1 text-center text-title font-bold">{title}</DialogPrimitive.Title>
+      {action ?? <span aria-hidden className="size-11" />}
+    </div>
+  )
 }
 
 export function Sheet({
@@ -128,7 +142,7 @@ export function Sheet({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
           className={cn(
-            'fixed inset-0 z-50 bg-black/35',
+            'fixed inset-0 z-50 bg-scrim',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0',
           )}
@@ -145,63 +159,60 @@ export function Sheet({
             // pagina da sé il fondo è già a posto ma l'altezza no, e la testa
             // della sheet (intestazione e primi campi) finirebbe fuori schermo.
             'bottom-sheet fixed left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] bottom-[var(--keyboard-inset)] z-50 mx-auto flex max-w-xl flex-col',
-            'rounded-t-[2rem] overflow-hidden glass-sheet',
+            'overflow-hidden bg-background shadow-dialog outline-none',
             'data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom',
             'duration-300',
-            isFull && 'h-[calc(100dvh-0.75rem-var(--keyboard-height))]',
+            isFull
+              ? 'h-[calc(100dvh-var(--keyboard-height))] max-h-none pt-[env(safe-area-inset-top)] md:h-[calc(100dvh-3rem-var(--keyboard-height))] md:rounded-t-sheet'
+              : 'rounded-t-sheet',
             className,
           )}
         >
-          {/* Header sticky: drag handle + titolo + chiudi */}
-          <div className="relative shrink-0 min-h-16">
-            <div
-              aria-hidden
-              className="sheet-handle absolute inset-x-0 top-0 mx-auto flex h-11 w-28 touch-none cursor-grab select-none justify-center pt-3 active:cursor-grabbing"
-              onPointerDown={startDrag}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onLostPointerCapture={endDrag}
-            >
-              <div className="pointer-events-none h-1.5 w-11 rounded-full bg-muted/55 transition-colors" />
-            </div>
-
-            {(title || description) && (
-              <div className="pl-5 pr-16 pt-6 pb-3">
-                {title && (
-                  <DialogPrimitive.Title className="text-title font-semibold text-foreground">
-                    {title}
-                  </DialogPrimitive.Title>
-                )}
-                {description && (
-                  <DialogPrimitive.Description className="mt-1 text-sm text-muted">
-                    {description}
-                  </DialogPrimitive.Description>
-                )}
+          {!isFull && (
+            <div className="relative shrink-0">
+              <div
+                aria-hidden
+                className="sheet-handle absolute inset-x-0 top-0 mx-auto flex h-11 w-28 touch-none cursor-grab select-none justify-center pt-2.5 active:cursor-grabbing"
+                onPointerDown={startDrag}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onLostPointerCapture={endDrag}
+              >
+                <div className="pointer-events-none h-[5px] w-10 rounded-full bg-handle transition-colors" />
               </div>
-            )}
 
-            <DialogPrimitive.Close
-              aria-label="Chiudi"
-              className="glass-control absolute right-3 top-3 z-20 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-raised hover:text-foreground active:scale-95 transition-[background-color,transform]"
-            >
-              <X className="size-5" />
-            </DialogPrimitive.Close>
-          </div>
+              <div className="flex min-h-14 items-end gap-3 pt-7 pr-3 pb-2 pl-5">
+                <div className="min-w-0 flex-1 pb-1.5">
+                  {title && (
+                    <DialogPrimitive.Title className="font-display text-[1.375rem] leading-7 font-bold tracking-[-.02em] [overflow-wrap:anywhere]">
+                      {title}
+                    </DialogPrimitive.Title>
+                  )}
+                  {description && (
+                    <DialogPrimitive.Description className="mt-1 text-sm text-muted">
+                      {description}
+                    </DialogPrimitive.Description>
+                  )}
+                </div>
+                <DialogPrimitive.Close
+                  aria-label="Chiudi"
+                  className="flex size-11 shrink-0 items-center justify-center self-start rounded-full text-muted active:bg-surface-raised"
+                >
+                  <X className="size-5.5" aria-hidden />
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+          )}
 
-          {/* Corpo scrollabile */}
-          <div
-            className={cn(
-              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-1',
-              !footer && 'pb-[var(--safe-bottom)]',
-            )}
-          >
-            {children}
-          </div>
+          {isFull ? children : (
+            <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', !footer && 'pb-[max(1rem,var(--safe-bottom))]')}>
+              {children}
+            </div>
+          )}
 
-          {/* Footer sticky opzionale */}
           {footer && (
-            <div className="shrink-0 border-t border-border/60 px-4 pt-3 pb-[max(0.75rem,var(--safe-bottom))]">
+            <div className="shrink-0 px-4 pt-2.5 pb-[max(1rem,var(--safe-bottom))]">
               {footer}
             </div>
           )}

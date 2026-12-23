@@ -1,7 +1,4 @@
 import { Constants } from '@/types/database'
-import { RING_OTHER } from '@/lib/spending'
-
-export { RING_OTHER }
 
 // Formatter creati una volta sola: costruire un Intl.* costa molto più che
 // usarlo, e lo storico ne chiedeva diversi per riga a ogni render (anche a
@@ -88,6 +85,34 @@ export function formatDateShort(dateStr: string) {
   return DATE_SHORT.format(new Date(dateStr))
 }
 
+const WEEKDAY_SHORT = new Intl.DateTimeFormat('it-IT', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Europe/Rome',
+})
+
+/** «dom 20 dic». */
+export function formatWeekdayShort(dateStr: string) {
+  return WEEKDAY_SHORT.format(new Date(dateStr))
+}
+
+/** «oggi», «ieri», o il giorno breve: «dom 20 dic». Le date sono chiavi YYYY-MM-DD. */
+export function formatDay(dateStr: string, today: string) {
+  if (dateStr === today) return 'oggi'
+  const yesterday = new Date(`${today}T12:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  if (dateStr === yesterday.toISOString().slice(0, 10)) return 'ieri'
+  return formatWeekdayShort(dateStr)
+}
+
+const PLAIN = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' })
+
+/** Un importo senza simbolo, sotto un altro che ce l'ha già: «devi 41,04». */
+export function formatPlain(amount: number) {
+  return PLAIN.format(amount)
+}
+
 /** Chiave YYYY-MM-DD nel fuso orario della casa. */
 export function romeDateKey(iso: string): string {
   return ROME_DATE_KEY.format(new Date(iso))
@@ -114,7 +139,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
   trasporti: 'Trasporti',
   viaggi: 'Viaggi',
   altro: 'Altro',
-  [RING_OTHER]: 'Altre categorie',
 }
 
 export const CATEGORY_ICON: Record<string, string> = {
@@ -128,91 +152,6 @@ export const CATEGORY_ICON: Record<string, string> = {
   viaggi: '✈️',
   altro: '📦',
 }
-
-// Palette categorica — UNICA fonte di verità (icone categoria + grafici).
-// Le categorie hanno anche icona e nome: il colore non è l’unico indicatore.
-//  · hex/hexDark → fill dei grafici (Recharts) nei due temi
-//  · container   → classi Tailwind per il tondo dietro l'emoji (stessa tinta ~15%)
-export interface CategoryVisual {
-  hex: string
-  hexDark: string
-  container: string
-}
-
-export const CATEGORY_VISUAL: Record<string, CategoryVisual> = {
-  affitto: {
-    hex: '#527a9c',
-    hexDark: '#a2bfd8',
-    container: 'bg-[#527a9c]/15 dark:bg-[#527a9c]/20',
-  },
-  bolletta: {
-    hex: '#a67c22',
-    hexDark: '#ddba64',
-    container: 'bg-[#a67c22]/15 dark:bg-[#ddba64]/25',
-  },
-  spesa_alimentare: {
-    hex: '#45836a',
-    hexDark: '#9bcab3',
-    container: 'bg-[#45836a]/15 dark:bg-[#45836a]/20',
-  },
-  // Indaco e oliva sono gli unici due hue rimasti liberi: la palette era
-  // gia' satura a 7 tinte. Scelti con scripts/validate_palette.js in modo da
-  // non abbassare il pavimento di separazione esistente (vedi dev log).
-  ristorazione: {
-    hex: '#6a6fc9',
-    hexDark: '#a9adea',
-    container: 'bg-[#6a6fc9]/15 dark:bg-[#a9adea]/20',
-  },
-  abbonamento: {
-    hex: '#876493',
-    hexDark: '#c3a3d0',
-    container: 'bg-[#876493]/15 dark:bg-[#c3a3d0]/20',
-  },
-  casa_arredo: {
-    hex: '#b56b4f',
-    hexDark: '#e8ac8a',
-    container: 'bg-[#b56b4f]/15 dark:bg-[#e8ac8a]/20',
-  },
-  trasporti: {
-    hex: '#7d8a3c',
-    hexDark: '#c0cb84',
-    container: 'bg-[#7d8a3c]/15 dark:bg-[#c0cb84]/20',
-  },
-  viaggi: {
-    hex: '#a6627f',
-    hexDark: '#deabc1',
-    container: 'bg-[#a6627f]/15 dark:bg-[#deabc1]/20',
-  },
-  altro: {
-    hex: '#777f73',
-    hexDark: '#bec4b3',
-    container: 'bg-[#777f73]/15 dark:bg-[#bec4b3]/20',
-  },
-  // Fetta di coda dell'anello (vedi RING_OTHER in lib/spending.ts): non e'
-  // una categoria del database, e' il "resto" aggregato. Grigio come 'altro'
-  // — i due non compaiono mai insieme, la coda assorbe anche 'altro'.
-  [RING_OTHER]: {
-    hex: '#777f73',
-    hexDark: '#bec4b3',
-    container: 'bg-[#777f73]/15 dark:bg-[#bec4b3]/20',
-  },
-}
-
-// Hex "altro" di fallback (grigio "Other", convenzione dataviz).
-export const CATEGORY_FALLBACK_HEX = CATEGORY_VISUAL.altro.hex
-export const CATEGORY_FALLBACK_HEX_DARK = CATEGORY_VISUAL.altro.hexDark
-
-/** Restituisce il fill del grafico per una categoria nel tema corrente. */
-export function categoryHex(category: string, isDark = false): string {
-  const v = CATEGORY_VISUAL[category]
-  if (!v) return isDark ? CATEGORY_FALLBACK_HEX_DARK : CATEGORY_FALLBACK_HEX
-  return isDark ? v.hexDark : v.hex
-}
-
-// Alias storico: classi container per il tondo icona (usato da ExpenseRow/CategoryIcon).
-export const CATEGORY_COLOR: Record<string, string> = Object.fromEntries(
-  Object.entries(CATEGORY_VISUAL).map(([k, v]) => [k, v.container]),
-)
 
 export const SPLIT_LABELS: Record<string, string> = {
   fifty_fifty: '50 / 50',
@@ -229,6 +168,27 @@ export const SPLIT_LABELS: Record<string, string> = {
 export function splitLabel(rule: string, chargedToName?: string | null): string {
   if (rule === 'full_other' && chargedToName) return `A carico di ${chargedToName}`
   return SPLIT_LABELS[rule] ?? rule
+}
+
+interface SplitPerson { id: string; display_name: string; higher_income: boolean }
+
+/** La divisione detta a chi guarda: «60 tu, 40 Fede», «Tutta di Fede», «Metà e metà». */
+export function splitPhrase(rule: string, paidBy: string, meId: string, profiles: readonly SplitPerson[]): string {
+  const me = profiles.find((p) => p.id === meId)
+  const other = profiles.find((p) => p.id !== meId)
+  if (rule === 'fifty_fifty') return 'Metà e metà'
+  if (rule === 'custom') return 'Quote a mano'
+  if (rule === 'full_other') return paidBy === meId ? `Tutta di ${other?.display_name ?? 'chi non paga'}` : 'Tutta tua'
+  const mine = me?.higher_income ? 60 : 40
+  return `${mine} tu, ${100 - mine} ${other?.display_name ?? 'l’altra persona'}`
+}
+
+/**
+ * Nelle righe la divisione si dice solo quando non è quella di casa: il 60/40
+ * si dà per inteso.
+ */
+export function splitNote(rule: string, paidBy: string, meId: string, profiles: readonly SplitPerson[]): string | null {
+  return rule === 'sixty_forty' ? null : splitPhrase(rule, paidBy, meId, profiles).replace(/^./, (c) => c.toLowerCase()).replace('metà e metà', 'a metà')
 }
 
 type Category = (typeof Constants.public.Enums.expense_category)[number]
@@ -250,7 +210,6 @@ export const DEFAULT_SPLIT: Record<Category, SplitRule> = {
   viaggi: 'fifty_fifty',
   altro: 'sixty_forty',
 }
-
 
 
 // ------------------------------------------------------------
@@ -281,20 +240,6 @@ export const SHOPPING_URGENCY_LABELS: Record<string, string> = {
   bassa: 'Quando capita',
   media: 'Normale',
   alta: 'Urgente',
-}
-
-/** Etichetta corta dell'urgenza, per i badge di riga dove lo spazio è poco. */
-export const SHOPPING_URGENCY_SHORT: Record<string, string> = {
-  bassa: 'Con calma',
-  media: 'Normale',
-  alta: 'Urgente',
-}
-
-// Solo l'urgenza alta ha un colore: se tutto è evidenziato, niente lo è.
-export const SHOPPING_URGENCY_CLASS: Record<string, string> = {
-  bassa: 'bg-surface-sunken text-muted',
-  media: 'bg-surface-sunken text-muted',
-  alta: 'bg-destructive/12 text-destructive dark:bg-destructive/20',
 }
 
 /** Ordine di visualizzazione delle categorie nella lista raggruppata. */

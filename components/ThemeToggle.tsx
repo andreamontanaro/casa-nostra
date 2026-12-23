@@ -1,15 +1,15 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { Sun, Moon, Monitor } from 'lucide-react'
-import { DEFAULT_ACCENT, isAccent, syncThemeColor } from '@/lib/theme'
-import { cn } from '@/lib/utils'
+import { Monitor, Moon, Sun } from 'lucide-react'
+import { SEGMENTED_TRACK, segmentClass } from '@/components/ui/SegmentedControl'
+import { syncThemeColor } from '@/lib/theme'
 
 type Theme = 'light' | 'dark' | 'system'
 const options = [
+  { value: 'system', label: 'Sistema', icon: Monitor },
   { value: 'light', label: 'Chiaro', icon: Sun },
   { value: 'dark', label: 'Scuro', icon: Moon },
-  { value: 'system', label: 'Sistema', icon: Monitor },
 ] as const
 
 function readTheme(): Theme {
@@ -18,11 +18,7 @@ function readTheme(): Theme {
 }
 
 function subscribe(callback: () => void) {
-  const observer = new MutationObserver(() => {
-    const accent = document.documentElement.dataset.accent
-    syncThemeColor(isAccent(accent) ? accent : DEFAULT_ACCENT)
-    callback()
-  })
+  const observer = new MutationObserver(() => { syncThemeColor(); callback() })
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   const syncStorage = (event: StorageEvent) => {
     if (event.key !== 'theme') return
@@ -44,12 +40,10 @@ export function ThemeToggle() {
     } catch {}
   }
   return (
-    <div role="group" aria-label="Aspetto dell’app" className="grid grid-cols-3 gap-1 rounded-[1.6rem] glass-track p-1">
+    <div role="group" aria-label="Tema dell’app" className={SEGMENTED_TRACK}>
       {options.map(({ value, label, icon: Icon }) => (
-        <button key={value} type="button" aria-pressed={theme === value} onClick={() => change(value)}
-          className={cn('flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-[1.3rem] px-1 py-2 text-xs font-medium transition-colors',
-            theme === value ? 'glass-control text-accent' : 'text-muted hover:text-foreground')}>
-          <Icon className="size-4" aria-hidden />{label}
+        <button key={value} type="button" aria-pressed={theme === value} onClick={() => change(value)} className={`${segmentClass(theme === value)} gap-1.5`}>
+          <Icon className="size-4 shrink-0" aria-hidden />{label}
         </button>
       ))}
     </div>

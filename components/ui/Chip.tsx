@@ -2,34 +2,23 @@
 
 import { cn } from '@/lib/utils'
 
-type ChipVariant = 'filter' | 'suggestion'
-
 interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  // `filter` = chip di filtro selezionabile (stato attivo tonale);
-  // `suggestion` = chip d'azione leggera (es. suggerimenti descrizione).
-  variant?: ChipVariant
+  /** `filter` si accende e si spegne; `suggestion` è un'azione leggera. */
+  variant?: 'filter' | 'suggestion'
   active?: boolean
 }
 
-export function Chip({
-  variant = 'filter',
-  active = false,
-  className,
-  children,
-  ...props
-}: ChipProps) {
+export function Chip({ variant = 'filter', active = false, className, children, ...props }: ChipProps) {
   return (
     <button
       type="button"
       aria-pressed={variant === 'filter' ? active : undefined}
       className={cn(
-        'min-h-11 shrink-0 rounded-full px-3.5 py-2 text-sm font-medium',
-        'transition-[border-color,background-color,color,transform] duration-150',
-        'active:scale-[0.97]',
-        'disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors duration-150',
+        'disabled:opacity-50',
         variant === 'filter' && active
-          ? 'glass-tint bg-accent text-accent-foreground'
-          : 'glass-control text-foreground hover:bg-accent-muted',
+          ? 'bg-accent-muted font-bold text-accent-soft'
+          : 'bg-surface text-foreground active:bg-surface-raised',
         className,
       )}
       {...props}

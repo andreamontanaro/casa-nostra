@@ -2,11 +2,21 @@
  * Le due bottiglie delle faccende, in funzioni pure: quali tacche sono piene
  * e che cosa dire sotto. I conti veri — livelli, arretrato, faccende che
  * mancano alla parità — li fa `v_chore_balance` sul database; qui si decide
- * solo come mostrarli, come `BalanceCard` fa con `v_user_open_balance`.
+ * solo come mostrarli, come la home fa con `v_user_open_balance`.
  */
 
 /** Tacche di una bottiglia senza bonus: chi non lavora da casa, e tutti nel weekend. */
 export const BASE_NOTCHES = 5
+
+/**
+ * Le misure della bottiglia, in px: tappo, collo, la parte curva sopra la
+ * prima tacca e l'altezza di una tacca. Stanno qui perché servono anche a
+ * tracciare la linea della parità e allo scheletro.
+ */
+export const CAP_PX = 12
+export const NECK_PX = 16
+export const CURVE_PX = 30
+export const NOTCH_PX = 50
 
 /** Lunghezza massima del nome: sta scritto dentro la tacca (vincolo anche sul DB). */
 export const CHORE_NAME_MAX = 40

@@ -20,7 +20,7 @@ Implementa le operazioni CRUD sulle spese condivise → `app/actions/expenses.ts
 * `deleteExpense(id, returnTo?)`: Recupera i percorsi di tutti gli allegati collegati alla spesa, li rimuove fisicamente dal bucket Storage `expense-attachments` e infine elimina la spesa (con cascade SQL sui metadati dell'allegato). Reindirizza alla schermata di partenza (`/` o lo storico con i suoi filtri; solo percorsi interni noti) con `?ok=expense-deleted`. Reindirizza allo storico → `app/actions/expenses.ts#L149`.
 
 ### Conguagli (`settlement.ts`)
-* `registerSettlement(notes?, expenseIds?)`: Invoca la funzione RPC di database `register_settlement` passando note opzionali e un array opzionale di ID spese. La nota arriva dal campo facoltativo della conferma: viene ripulita dagli spazi, una nota vuota diventa `NULL` e oltre `SETTLEMENT_NOTES_MAX` (200 caratteri, `lib/balance.ts`) l'action risponde con un errore. Invalida la cache delle pagine di riepilogo, accoda la notifica Telegram del conguaglio (con la nota, se c'è) e reindirizza alla home con un parametro di successo → `app/actions/settlement.ts`.
+* `registerSettlement(notes?, expenseIds?)`: Invoca la funzione RPC di database `register_settlement` passando note opzionali e un array opzionale di ID spese. La nota arriva dal campo facoltativo della conferma: viene ripulita dagli spazi, una nota vuota diventa `NULL` e oltre `SETTLEMENT_NOTES_MAX` (200 caratteri, `lib/balance.ts`) l'action risponde con un errore. Invalida la cache delle pagine di riepilogo, accoda la notifica Telegram del conguaglio (con la nota, se c'è) e reindirizza a `/conguaglio/fatto?id=<id>` → `app/actions/settlement.ts`.
 
 ### Lista della Spesa (`shopping.ts`)
 Le Server Action della lista sono gusci sottili sopra `lib/shopping/service.ts` → `app/actions/shopping.ts`. La logica di dominio (validazione, doppioni, spunta, controllo scontrino) sta nel modulo condiviso perché deve girare identica anche dall'assistente e dal webhook Telegram, che non hanno una sessione da cui derivare il client Supabase: per questo ogni funzione del servizio riceve il client esplicitamente.
@@ -55,6 +55,12 @@ Gusci sottili sopra `lib/subscriptions/service.ts` → `app/actions/subscription
 * `anticipateSubscriptionAction(id, dueOn, expenseDate)`: Anticipa il prossimo addebito (entro 4 giorni) con la data scelta, oggi o `dueOn`. Chiama `anticipateCharge`, che verifica che `dueOn` sia davvero il prossimo addebito non registrato (`nextUnchargedDueOn`) e che cada nella finestra, poi la RPC `anticipate_subscription_charge`; traduce in frasi i suoi errori (`already_charged`, `subscription_not_active`, `invalid_dates`). Rivalida home, storico e abbonamenti e, unica fra queste action, notifica Telegram (`subscriptionAnticipatedMessage`, con `after()`): crea una spesa.
 
 **Nessuna notifica Telegram dalle altre action**: creare o correggere un abbonamento non muove soldi. Avvisano il promemoria e l'addebito, che manda il cron, e l'anticipo.
+
+### Profilo (`profile.ts`)
+Ognuno modifica solo la propria riga (policy `profiles_update_own`) → `app/actions/profile.ts`:
+* `updateDisplayName(_prev, formData)`: Il nome, fino a 60 caratteri.
+* `updateColor(color)`: Il colore della persona. Accetta solo quelli di `lib/theme.ts`; che i due siano diversi lo garantisce l'indice unico, e l'errore `23505` diventa «Questo colore è già dell'altra persona». Se la colonna non c'è ancora lo dice invece di fallire in modo oscuro.
+* `updatePassword(_prev, formData)`: Verifica la password attuale con un nuovo accesso, poi la cambia.
 
 ### Telegram (`telegram.ts`)
 Azioni di supporto all'integrazione con il gruppo Telegram → `app/actions/telegram.ts`:

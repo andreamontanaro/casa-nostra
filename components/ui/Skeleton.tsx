@@ -66,7 +66,7 @@ export function SkeletonListRow({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center gap-2.5 px-3 py-3.5 sm:gap-3 sm:px-4', className)}>
+    <div className={cn('flex min-h-15.5 items-center gap-3 px-3.5', className)}>
       {leading}
       <div className="min-w-0 flex-1">
         <Skeleton className={cn('h-4 rounded-md', titleClassName)} />
@@ -92,32 +92,12 @@ export function SkeletonIconButton({ className }: { className?: string }) {
 }
 
 /**
- * Segnaposto di un campo con etichetta (`Input`, `AmountInput`): etichetta
- * sottile sopra, campo alto come quello vero.
- */
-export function SkeletonField({
-  labelClassName = 'w-24',
-  fieldClassName = 'h-12',
-}: {
-  labelClassName?: string
-  fieldClassName?: string
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Skeleton className={cn('h-4 rounded-md', labelClassName)} />
-      <Skeleton className={cn('w-full rounded-2xl', fieldClassName)} />
-    </div>
-  )
-}
-
-/**
- * Segnaposto di un chip (filtro, suggerimento, data): il bordo è quello vero
- * del chip non selezionato, dentro shimmera solo l'etichetta. Una pillola
- * piena sembrerebbe un chip attivo, e così tutta la fila sembrerebbe scelta.
+ * Segnaposto di un chip (filtro, suggerimento, data): il fondo è quello vero
+ * del chip non selezionato, dentro shimmera solo l'etichetta.
  */
 export function SkeletonChip({ className = 'w-16' }: { className?: string }) {
   return (
-    <div className="flex min-h-11 shrink-0 items-center rounded-full border border-border-strong px-3.5">
+    <div className="flex min-h-11 shrink-0 items-center rounded-xl bg-surface px-3.5">
       <Skeleton className={cn('h-4 rounded-md', className)} />
     </div>
   )
@@ -138,14 +118,14 @@ export function SkeletonSegmented({
   segmentClassName?: string
 }) {
   return (
-    <div className="flex gap-1 rounded-[1.6rem] glass-track p-1">
+    <div className="flex gap-1 rounded-field bg-surface-raised p-1">
       {Array.from({ length: segments }).map((_, i) => (
         <div
           key={i}
           className={cn(
-            'flex min-w-0 flex-1 items-center justify-center rounded-[1.3rem]',
+            'flex min-w-0 flex-1 items-center justify-center rounded-[.6875rem]',
             segmentClassName,
-            i === activeIndex && 'glass-control',
+            i === activeIndex && 'bg-surface',
           )}
         >
           <Skeleton className="h-4 w-3/5 rounded-md" />
