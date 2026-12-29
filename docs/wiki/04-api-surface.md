@@ -179,6 +179,26 @@ La sveglia oraria degli abbonamenti → `app/api/cron/abbonamenti/route.ts`.
 
 ---
 
+## Endpoint `/api/mcp`
+
+Il server MCP (Model Context Protocol) per gli agenti AI → `app/api/mcp/route.ts`, guscio sopra `lib/mcp/server.ts`.
+
+* **Trasporto**: Streamable HTTP senza stato, con `createMcpHandler` di `@modelcontextprotocol/server`: ogni richiesta costruisce il suo server. Risponde sia ai client della revisione 2026-07-28 sia a quelli del 2025; `GET` e `DELETE` danno `405`, gli stream `subscriptions/listen` sono rifiutati (terrebbero occupata una funzione).
+* **Runtime**: Node.js — `maxDuration = 60`.
+* **Protezione**: `Authorization: Bearer cn_…`, controllata prima di tutto (`lib/mcp/auth.ts`). `401` se manca, è sbagliata o revocata; `503` se il database non risponde o manca la tabella. Il client service role arriva ai tool solo dopo.
+* **HTTPS**: lo dà Vercel. Negli agenti va scritto sempre l'indirizzo `https://`: con `http://` la chiave viaggerebbe in chiaro prima del redirect.
+
+**Lettura** (tutte le chiavi): `get_overview` (persone, id, saldo), `list_expenses` (filtri e pagine), `get_spending_summary` (totali per categoria), `get_expense_receipts` (link di un'ora), `list_settlements`, `list_subscriptions`, `list_shopping_items`, `get_chores`, `get_energy` (ultima lettura salvata, non chiama mai Fastweb).
+
+**Scrittura** (solo con `can_write`; altrimenti non compaiono nemmeno nell'elenco): `create_expense`, `delete_expense`, `add_shopping_items`, `mark_shopping_bought`, `remove_shopping_items`, `add_chore`, `delete_chore`.
+
+* Spese e lista passano dagli stessi esecutori dell'assistente (`lib/assistant/run.ts`, canale `mcp`), con le stesse notifiche Telegram; le faccende da `lib/chores/service.ts`, senza notifiche.
+* `create_expense` rifiuta una spesa con stesso importo, data e descrizione di una già registrata, a meno di `allow_duplicate`: un agente che riprova dopo un timeout non la registra due volte.
+* **Il conguaglio non c'è**, per scelta: vuole la conferma di una persona nell'app.
+* La conferma prima di creare o eliminare è chiesta all'agente nelle istruzioni e nelle annotazioni dei tool: è una richiesta, non un vincolo. Il vincolo è la chiave di sola lettura.
+
+---
+
 ## Endpoint `/api/telegram/webhook`
 
 Riceve gli aggiornamenti del bot Telegram: notifiche in uscita a parte, è il punto d'ingresso dell'assistente nel gruppo dei due conviventi.

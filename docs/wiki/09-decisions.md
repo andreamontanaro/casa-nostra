@@ -106,6 +106,13 @@ Questa pagina riassume le scelte tecnologiche e architetturali principali effett
 * **Scelta**: Il 23 dicembre 2026, su richiesta, sono state tolte tutte e due, con three.js, i sensori e i loro test. Le bottiglie sono tacche in HTML nel colore di ognuno, attraversate dalla linea della parità → `components/chores/ChoreBottle.tsx`.
 * **Motivazione**: La domanda della schermata è «siamo allo stesso livello?», e una linea risponde meglio di un liquido che si muove. In meno: una dipendenza, un permesso da chiedere su iOS, circa 3.700 righe di fisica e disegno da mantenere.
 
+## Agenti AI (MCP)
+
+### Un server dentro l'app, con chiavi personali
+* **Contesto**: Il 29 dicembre 2026 è stato chiesto di collegare agenti AI con MCP, autenticazione Bearer con API key, HTTPS e nessun progetto a parte.
+* **Scelta**: Una rotta sola, `/api/mcp`, senza stato, sopra gli stessi servizi di chat e Telegram. Le chiavi stanno su `mcp_api_keys` e si gestiscono dalle impostazioni, invece di una variabile d'ambiente unica.
+* **Motivazione**: Una chiave per persona dice a nome di chi si scrive; una per agente si revoca senza toccare le altre né ridistribuire. Si salva solo l'impronta: chi legge il database non può usarle. SHA-256 basta perché la chiave sono 32 byte casuali, non una password.
+
 ## Aspetto
 
 ### Il colore di ognuno sta sul profilo

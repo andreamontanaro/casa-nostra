@@ -115,6 +115,7 @@ Queste sono scritte come lista apposta perché sono il tipo di errore che è fac
 - Non creare una pagina di signup pubblica: i due utenti sono gestiti manualmente
 - Non aggiungere funzionalità fuori scope MVP (export CSV, budget mensili): la sezione 8 dei requisiti le elenca esplicitamente come evoluzioni future. Le spese ricorrenti automatiche erano in quell'elenco ma sono state realizzate su richiesta esplicita il 5 novembre 2026: vedi "Abbonamenti ricorrenti" più sotto. Grafici e statistiche sono stati realizzati su richiesta esplicita: oggi sono la scheda Andamento di Spese. Le notifiche e le foto degli scontrini erano in quell'elenco ma sono state realizzate su richiesta esplicita: vedi "Integrazione Telegram" qui sotto. Stesso discorso per la lista della spesa: vedi "Lista della spesa" più sotto
 - Non modificare lo schema SQL senza aggiornare anche `casa_nostra_schema.sql`
+- Non creare o riscrivere una vista senza `WITH (security_invoker = on)`: ignorerebbe la RLS e si leggerebbe senza login
 - Non duplicare le policy RLS con controlli client-side come se fossero sicurezza: la sicurezza è in DB
 
 ## Convenzioni di codice
@@ -132,7 +133,7 @@ Un bot Telegram opzionale collega l'app al gruppo dei due conviventi. Fa due cos
 Cose da sapere prima di metterci mano:
 
 - **Il motore dell'assistente è condiviso**: sta in `lib/assistant/` (tool, system instruction, ciclo di tool calling) e accetta un client Supabase esplicito. `app/api/assistant/route.ts` e `app/api/telegram/webhook/route.ts` sono due gusci sottili sopra `runAssistant`. Se aggiungi un tool o cambi il prompt, lo fai una volta sola lì — non duplicare la logica in un canale solo.
-- **Il webhook non ha sessione**: usa il client service role (`lib/supabase/service.ts`), che bypassa RLS. L'autorizzazione la fanno il secret dell'update e il collegamento `profiles.telegram_user_id`. Non usare quel client altrove (le uniche altre eccezioni sono il modulo Energia, compreso il suo riquadro in home, e il cron degli abbonamenti, sotto) e non esporre mai `SUPABASE_SERVICE_ROLE_KEY` al browser.
+- **Il webhook non ha sessione**: usa il client service role (`lib/supabase/service.ts`), che bypassa RLS. L'autorizzazione la fanno il secret dell'update e il collegamento `profiles.telegram_user_id`. Non usare quel client altrove (le uniche altre eccezioni sono il modulo Energia, compreso il suo riquadro in home, il cron degli abbonamenti e il server MCP, sotto) e non esporre mai `SUPABASE_SERVICE_ROLE_KEY` al browser.
 - **Le notifiche non stanno nel percorso critico**: si preparano nella Server Action e si inviano con `after()`. Non aggiungere `await` su Telegram prima di rispondere all'utente (l'unica eccezione voluta è `requestSettlementOnTelegram`, dove l'esito serve per il toast).
 - **L'integrazione è spegnibile**: senza `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` tutto il codice Telegram esce subito e l'app si comporta come prima. Mantieni questa proprietà.
 - **Configurazione e troubleshooting**: `docs/telegram-setup.md`. Schema: sezione 10 di `casa_nostra_schema.sql` e `docs/migrations/2026-09-03_telegram.sql`.
@@ -187,6 +188,16 @@ Il modulo `/abbonamenti` (dal 5 novembre 2026, su richiesta: «Internet a casa, 
 - **La sveglia è `pg_cron` di Supabase**, ogni ora, verso `/api/cron/abbonamenti` (Vercel Hobby non permette cron orari). La rotta è esclusa da `proxy.ts` e si autentica con `CRON_SECRET`; solo dopo crea il client service role (la terza eccezione, dopo webhook ed Energia). Prima dell'ora scelta non fa niente; dopo, ogni chiamata è idempotente.
 - **Anticipare un addebito** (dal 5 novembre 2026, su richiesta): con il prossimo addebito entro 4 giorni, dalla home o dal foglio di modifica si registra subito la spesa. **La data la sceglie chi anticipa, ogni volta** (oggi o il giorno dell'addebito: non c'è un default, tranne quando coincidono). Quell'addebito risulta fatto: niente doppione dal cron, niente promemoria, e il «prossimo addebito» passa al successivo (`nextUnchargedDueOn`). La spesa resta **aperta** come le altre e si chiude con il conguaglio normale: «saldata per quel mese» vuol dire addebito fatto, non conguagliato. Spesa e registro li scrive insieme la RPC `anticipate_subscription_charge` (SECURITY DEFINER, perché dall'app il registro si legge soltanto); che la data sia davvero il prossimo addebito lo controlla `anticipateCharge` in `lib/subscriptions/service.ts`. L'anticipo crea una spesa, quindi notifica Telegram come ogni spesa.
 - **Spegnibile**: senza `CRON_SECRET` la rotta risponde 503 e la schermata resta un elenco; senza Telegram le spese si registrano comunque, senza avvisi. Attivazione in `docs/wiki/06-configuration.md`.
+
+## Agenti AI (server MCP)
+
+La rotta `/api/mcp` (dal 29 dicembre 2026, su richiesta) è un server MCP per collegare agenti AI, dentro la stessa app. Documentazione nella wiki (02, 04, 06, 09); qui le cose da sapere prima di metterci mano:
+
+- **È il terzo guscio sullo stesso motore**, dopo chat e Telegram: i tool stanno in `lib/mcp/server.ts` e chiamano gli esecutori di `lib/assistant/run.ts` (canale `mcp`) e i servizi di dominio. Non riscrivere lì la logica.
+- **La chiave si controlla prima di tutto** (`lib/mcp/auth.ts`), poi si crea il client service role, che non passa da RLS: ogni scrittura porta l'`userId` della chiave, e le regole che di solito fa la RLS vanno ripetute nella query (vedi `onlyFor` in `deleteChoreEntry`).
+- **Le chiavi sono personali** (`mcp_api_keys`), si creano e si revocano in Impostazioni › Agenti AI. Sul database c'è solo l'impronta; non scrivere mai una chiave nei log. Sola lettura per default: senza `can_write` i tool che scrivono non si registrano.
+- **Niente conguaglio e niente letture dal vivo di Fastweb** da qui: il primo vuole la conferma di una persona, le seconde rischiano il captcha.
+- **Un tool gira dentro lo stream della risposta**: non usare `after()`, le notifiche Telegram si attendono.
 
 ## Workflow di fine sessione
 

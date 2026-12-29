@@ -22,7 +22,7 @@ test('«tutta a carico» va per intero a chi non ha pagato, chiunque abbia il re
 test('ogni regola di divisione dei tipi esiste nello schema e ha una quota per chi paga e per l\'altro', async () => {
   const sql = await readFile(new URL('../docs/casa_nostra_schema.sql', import.meta.url), 'utf8')
   const enumBody = sql.match(/CREATE TYPE split_rule AS ENUM \(([\s\S]*?)\);/)[1]
-  const view = sql.match(/CREATE OR REPLACE VIEW public\.v_expense_shares AS([\s\S]*?);/)[1]
+  const view = sql.match(/CREATE OR REPLACE VIEW public\.v_expense_shares\s([\s\S]*?);/)[1]
   assert.deepEqual([...enumBody.matchAll(/'(\w+)'/g)].map((m) => m[1]), Constants.public.Enums.split_rule)
   for (const rule of Constants.public.Enums.split_rule) assert.ok(view.includes(`e.split_rule = '${rule}'`), rule)
 })

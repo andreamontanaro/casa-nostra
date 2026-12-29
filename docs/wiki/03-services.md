@@ -62,6 +62,11 @@ Ognuno modifica solo la propria riga (policy `profiles_update_own`) → `app/act
 * `updateColor(color)`: Il colore della persona. Accetta solo quelli di `lib/theme.ts`; che i due siano diversi lo garantisce l'indice unico, e l'errore `23505` diventa «Questo colore è già dell'altra persona». Se la colonna non c'è ancora lo dice invece di fallire in modo oscuro.
 * `updatePassword(_prev, formData)`: Verifica la password attuale con un nuovo accesso, poi la cambia.
 
+### Chiavi degli agenti AI (`mcp-keys.ts`)
+Le chiavi per `/api/mcp`, solo le proprie (RLS) → `app/actions/mcp-keys.ts`:
+* `createAgentKeyAction({ name, canWrite })`: Genera la chiave (`lib/mcp/keys.ts`), salva l'impronta e restituisce quella in chiaro, l'unica volta che si vede.
+* `revokeAgentKeyAction(id)`: La elimina: l'agente smette di funzionare alla richiesta dopo.
+
 ### Telegram (`telegram.ts`)
 Azioni di supporto all'integrazione con il gruppo Telegram → `app/actions/telegram.ts`:
 * `linkTelegramAccount(_prev, formData)`: Collega (o scollega, con campo vuoto) l'id Telegram al profilo di chi è loggato. Valida che sia un intero positivo e traduce la violazione di unicità in un messaggio comprensibile ("già collegato all'altro profilo"). La policy `profiles_update_own` garantisce che ciascuno possa modificare solo la propria riga.

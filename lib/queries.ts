@@ -233,8 +233,8 @@ export function withContribution({ expenses, shares }: OpenExpensesWithShares, u
 
 export type SettlementWithNames = Awaited<ReturnType<typeof getAllSettlements>>[number]
 
-export async function getAllSettlements() {
-  const supabase = await createClient()
+export async function getAllSettlements(db?: QueryClient) {
+  const supabase = await client(db)
   const { data, error } = await supabase
     .from('settlements')
     .select(

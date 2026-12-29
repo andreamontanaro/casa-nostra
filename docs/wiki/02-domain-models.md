@@ -188,3 +188,11 @@ Una riga per abbonamento e data di addebito (`due_on`), creata dal primo dei due
 ### 15. Impostazioni degli abbonamenti (`subscription_settings`)
 Riga unica (`id = 1`): `notify_hour` (0-23, default 9), l'ora Europe/Rome da cui il cron registra gli addebiti del giorno e manda i promemoria, la stessa per tutti gli abbonamenti. I due utenti la leggono e la cambiano dalla schermata.
 
+### 16. Chiave API di un agente AI (`mcp_api_keys`)
+Una riga per ogni agente collegato a `/api/mcp` → `docs/migrations/2026-12-29_mcp.sql`:
+* `user_id`: la persona a nome della quale l'agente agisce (`created_by`, `added_by` delle righe che scrive).
+* `name` (1-40 caratteri), `key_hint` (gli ultimi 4 caratteri): per riconoscerla nell'elenco.
+* `key_hash`: impronta SHA-256, unica. **La chiave in chiaro non è salvata da nessuna parte.**
+* `can_write`: default `false`, sola lettura.
+* `last_used_at`: aggiornata al massimo una volta al minuto.
+* **RLS**: ognuno vede, crea ed elimina solo le proprie; nessun `UPDATE` dall'app. Revocare vuol dire eliminare la riga.

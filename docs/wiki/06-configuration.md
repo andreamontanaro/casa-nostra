@@ -62,6 +62,17 @@ Senza `CRON_SECRET` la rotta `/api/cron/abbonamenti` risponde `503` e nessuna sp
 
 Costanti → `lib/subscriptions/schedule.ts`: `REMINDER_DAYS_BEFORE = 3`, `CATCH_UP_DAYS = 40` (quanto indietro si recuperano gli addebiti se il cron è rimasto fermo), `INTERVAL_OPTIONS = [1, 2, 3, 6, 12]` (le stesse del vincolo sul database: lo verifica `tests/subscriptions.test.mjs`).
 
+### Agenti AI (server MCP)
+Nessuna variabile nuova: serve `SUPABASE_SERVICE_ROLE_KEY`. Senza chiavi create nessuno entra.
+
+**Attivazione**: (1) `docs/migrations/2026-12-29_mcp.sql` nell'editor SQL di Supabase; (2) pubblicare; (3) Impostazioni › Agenti AI, creare una chiave per ogni agente e copiarla. Per esempio, in Claude Code:
+
+```bash
+claude mcp add --transport http casa-nostra https://<dominio>/api/mcp --header "Authorization: Bearer cn_..."
+```
+
+Gli altri client vogliono gli stessi due dati: l'indirizzo e l'header `Authorization`. Non c'è OAuth: un client che accetta solo quello non si collega.
+
 ---
 
 ## Limiti Applicativi e Costanti di Configurazione

@@ -47,6 +47,12 @@ type SplitRule = Database['public']['Enums']['split_rule']
 const VALID_CATEGORIES = Constants.public.Enums.expense_category
 const VALID_SPLITS = Constants.public.Enums.split_rule
 
+/**
+ * Chi sta eseguendo un tool: la chat dell'app, il bot Telegram, o un agente
+ * esterno via MCP (`lib/mcp/server.ts`), che chiama gli stessi esecutori.
+ */
+export type ToolChannel = AssistantChannel | 'mcp'
+
 export interface AssistantMessage {
   role: 'user' | 'model'
   text: string
@@ -340,10 +346,10 @@ type CreateExpenseResult =
  * Replica la logica di app/actions/expenses.ts (non riusabile qui perché legata a
  * FormData/redirect) e rispetta i check constraint dello schema.
  */
-async function createExpenseFromTool(
+export async function createExpenseFromTool(
   args: Record<string, unknown> | undefined,
   currentUserId: string,
-  options: { db?: QueryClient; channel: AssistantChannel },
+  options: { db?: QueryClient; channel: ToolChannel },
 ): Promise<CreateExpenseResult> {
   const a = args ?? {}
   const { db, channel } = options
@@ -452,8 +458,9 @@ async function createExpenseFromTool(
     waitsForDate: waits,
     balance: await getOpenBalance(db).catch(() => []),
   })
-  if (channel === 'telegram') {
-    // Qui siamo già dentro l'elaborazione differita del webhook: inviamo subito.
+  if (channel !== 'app') {
+    // Il webhook è già nell'elaborazione differita, e un tool MCP gira dentro lo
+    // stream della risposta, dove `after()` non è garantito: inviamo subito.
     await sendTelegramMessage(message)
   } else {
     notifyTelegram(message)
@@ -477,10 +484,10 @@ type DeleteExpenseResult =
  * Replica la logica di app/actions/expenses.ts::deleteExpense (non riusabile qui
  * perché legata al redirect), incluso il rifiuto delle spese già saldate.
  */
-async function deleteExpenseFromTool(
+export async function deleteExpenseFromTool(
   args: Record<string, unknown> | undefined,
   currentUserId: string,
-  options: { db?: QueryClient; channel: AssistantChannel },
+  options: { db?: QueryClient; channel: ToolChannel },
 ): Promise<DeleteExpenseResult> {
   const a = args ?? {}
   const { db, channel } = options
@@ -545,7 +552,7 @@ async function deleteExpenseFromTool(
     expenseDate: expense.expense_date,
     balance: await getOpenBalance(db).catch(() => []),
   })
-  if (channel === 'telegram') {
+  if (channel !== 'app') {
     await sendTelegramMessage(message)
   } else {
     notifyTelegram(message)
@@ -578,10 +585,10 @@ function revalidateShopping() {
   }
 }
 
-async function addShoppingItemsFromTool(
+export async function addShoppingItemsFromTool(
   args: Record<string, unknown> | undefined,
   currentUserId: string,
-  options: { db?: QueryClient; channel: AssistantChannel },
+  options: { db?: QueryClient; channel: ToolChannel },
 ): Promise<ToolResult> {
   const { db, channel } = options
   const raw = Array.isArray(args?.items) ? (args.items as Record<string, unknown>[]) : []
@@ -608,13 +615,15 @@ async function addShoppingItemsFromTool(
 
   // Come nell'app, nel gruppo finisce solo l'urgenza vera. Su Telegram non si
   // notifica affatto: la risposta dell'assistente è già nella chat di entrambi.
-  if (channel === 'app') {
+  if (channel !== 'telegram') {
     const profiles = await getProfiles(db).catch(() => [])
     const actorName =
       profiles.find((p) => p.id === currentUserId)?.display_name ?? 'Assistente'
     for (const item of result.added) {
       if (item.urgency === 'alta') {
-        notifyTelegram(urgentItemAddedMessage(actorName, item.name, null))
+        const message = urgentItemAddedMessage(actorName, item.name, null)
+        if (channel === 'app') notifyTelegram(message)
+        else await sendTelegramMessage(message)
       }
     }
   }
@@ -633,7 +642,7 @@ async function addShoppingItemsFromTool(
   return { ok: true, summary: parts.join(' ') }
 }
 
-async function markShoppingBoughtFromTool(
+export async function markShoppingBoughtFromTool(
   args: Record<string, unknown> | undefined,
   currentUserId: string,
   options: { db?: QueryClient },
@@ -659,7 +668,7 @@ async function markShoppingBoughtFromTool(
   return { ok: true, summary: `Segnati come comprati: ${result.names.join(', ')}.` }
 }
 
-async function removeShoppingItemsFromTool(
+export async function removeShoppingItemsFromTool(
   args: Record<string, unknown> | undefined,
   options: { db?: QueryClient },
 ): Promise<ToolResult> {

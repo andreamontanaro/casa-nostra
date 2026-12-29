@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Bell, ChevronRight, House, KeyRound, LogOut, Mail, Send, SlidersHorizontal, SprayCan, type LucideIcon } from 'lucide-react'
+import { Bell, Bot, ChevronRight, House, KeyRound, LogOut, Mail, Send, SlidersHorizontal, SprayCan, type LucideIcon } from 'lucide-react'
 import { logout } from '@/app/actions/auth'
 import { setNotifyHourAction } from '@/app/actions/subscriptions'
 import { Avatar } from '@/components/ui/Avatar'
@@ -14,12 +14,13 @@ import { ACCENTS, DEFAULT_ACCENT, type Accent } from '@/lib/theme'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import type { Tables } from '@/types/database'
+import { AgentKeys, type AgentKey } from './AgentKeys'
 import { ColorPicker } from './ColorPicker'
 import { PasswordForm } from './PasswordForm'
 import { ProfileForm } from './ProfileForm'
 import { TelegramForm } from './TelegramForm'
 
-type Panels = 'nome' | 'regole' | 'telegram' | 'ora' | 'password'
+type Panels = 'nome' | 'regole' | 'telegram' | 'ora' | 'agenti' | 'password'
 
 const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
 
@@ -30,6 +31,8 @@ interface Props {
   colors: Record<string, Accent>
   /** L'ora di addebiti e promemoria degli abbonamenti; `null` se non si legge. */
   notifyHour: number | null
+  /** Le proprie chiavi per gli agenti AI; `null` se non si leggono. */
+  agentKeys: AgentKey[] | null
   telegramConfigured: boolean
   /** Quello che vale solo su questo telefono: tema e installazione. */
   device: React.ReactNode
@@ -41,7 +44,7 @@ interface Props {
  * cambiano: stanno nel database, e ogni spesa può comunque dividersi in modo
  * diverso.
  */
-export function ImpostazioniClient({ meId, email, profiles, colors, notifyHour, telegramConfigured, device }: Props) {
+export function ImpostazioniClient({ meId, email, profiles, colors, notifyHour, agentKeys, telegramConfigured, device }: Props) {
   const [open, setOpen] = useState<Panels | null>(null)
   const [leaving, setLeaving] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -82,6 +85,12 @@ export function ImpostazioniClient({ meId, email, profiles, colors, notifyHour, 
         )}
       </Group>
 
+      {agentKeys && (
+        <Group title="Collegamenti">
+          <Row icon={Bot} label="Agenti AI" value={agentKeys.length === 0 ? 'Nessuno' : agentKeys.length === 1 ? '1 chiave' : `${agentKeys.length} chiavi`} onClick={() => setOpen('agenti')} />
+        </Group>
+      )}
+
       {device}
 
       <Group title="Account">
@@ -116,6 +125,12 @@ export function ImpostazioniClient({ meId, email, profiles, colors, notifyHour, 
       {notifyHour !== null && (
         <Sheet open={open === 'ora'} onOpenChange={close} title="Avvisi degli abbonamenti">
           <NotifyHour hour={notifyHour} telegramConfigured={telegramConfigured} />
+        </Sheet>
+      )}
+
+      {agentKeys && (
+        <Sheet open={open === 'agenti'} onOpenChange={close} title="Agenti AI">
+          <AgentKeys keys={agentKeys} />
         </Sheet>
       )}
 

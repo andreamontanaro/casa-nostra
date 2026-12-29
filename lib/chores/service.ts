@@ -67,12 +67,18 @@ export async function addChoreEntry(
  * Elimina una faccenda. La RLS lascia cancellare solo quello che si è fatto
  * o segnato: una riga dell'altro non dà errore, semplicemente non sparisce,
  * quindi si conta cosa è stato davvero eliminato.
+ *
+ * Con il service role la RLS non c'è: chi chiama passa `onlyFor`, la persona a
+ * nome della quale agisce, e la stessa regola la applica la query.
  */
 export async function deleteChoreEntry(
   db: QueryClient,
   id: string,
+  onlyFor?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { data, error } = await db.from('chore_entries').delete().eq('id', id).select('id')
+  let query = db.from('chore_entries').delete().eq('id', id)
+  if (onlyFor) query = query.or(`done_by.eq.${onlyFor},created_by.eq.${onlyFor}`)
+  const { data, error } = await query.select('id')
   if (error) return { ok: false, error: 'Errore durante l\'eliminazione. Riprova.' }
   if (!data?.length) {
     return { ok: false, error: 'Puoi eliminare solo le faccende che hai fatto o segnato tu.' }

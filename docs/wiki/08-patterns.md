@@ -162,6 +162,8 @@ La prima cifra risponde alla domanda con cui si apre la schermata: **quanto pote
 
 Nome e colore in cima, poi righe: quelle con la freccia aprono un foglio, le altre dicono soltanto. Le **regole di casa** (60/40, affitto a metà, bonus faccende) **si leggono e non si cambiano**: vengono dal database. In «Solo su questo telefono» ci sono il tema e l'installazione dell'app.
 
+**Agenti AI** (`AgentKeys`) apre l'elenco delle proprie chiavi per `/api/mcp`. Il default di una chiave nuova è la sola lettura. Appena creata, la chiave prende tutto il foglio con il bottone per copiarla: non si rivede più. La voce non compare se la tabella non c'è.
+
 I form (`ProfileForm`, `PasswordForm`, `TelegramForm`) condividono `useSettingsForm`: al successo un toast e il foglio si chiude, all'errore i campi restano.
 
 ## Assistente

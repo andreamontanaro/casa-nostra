@@ -23,6 +23,8 @@ Il modulo **Energia** (`/energia`) dice quanta potenza si può ancora usare in q
 
 Il modulo **Abbonamenti** (`/abbonamenti`, dal 5 novembre 2026) tiene le spese ricorrenti, come Internet di casa ogni 8 del mese: ognuno è lo stampo di una spesa (importo, categoria, divisione, chi paga) più una cadenza (un giorno del mese, ogni 1, 2, 3, 6 o 12 mesi). Il giorno dell'addebito, all'ora scelta, la spesa si registra da sola nello storico e il gruppo Telegram riceve una notifica con il saldo; 3 giorni prima arriva un promemoria. A svegliare l'app ogni ora è `pg_cron` di Supabase, che chiama `/api/cron/abbonamenti`; senza `CRON_SECRET` il modulo resta un elenco e nessuna spesa si registra da sola.
 
+Il **server MCP** (`/api/mcp`, dal 29 dicembre 2026) permette di collegare agenti AI esterni (Claude, Cursor e simili) con una API key creata in Impostazioni › Agenti AI: leggono saldo, spese, lista, faccende, abbonamenti ed energia e, se la chiave lo permette, registrano spese, prodotti e faccende. Fa parte della stessa app, senza un progetto a parte.
+
 ---
 
 ## Indice della Wiki

@@ -203,7 +203,8 @@ CREATE TRIGGER trg_expenses_updated_at
 -- ============================================================
 
 -- Per ogni spesa e ogni utente, la quota dovuta secondo la regola applicata.
-CREATE OR REPLACE VIEW public.v_expense_shares AS
+CREATE OR REPLACE VIEW public.v_expense_shares
+WITH (security_invoker = on) AS
 SELECT
   e.id            AS expense_id,
   e.amount        AS expense_amount,
@@ -235,7 +236,8 @@ COMMENT ON VIEW public.v_expense_shares IS
 -- e non future in attesa della loro data.
 -- net_position > 0  => l''utente ha anticipato piu' di quanto dovuto; l''altro gli deve soldi.
 -- net_position < 0  => l''utente deve soldi all''altro.
-CREATE OR REPLACE VIEW public.v_user_open_balance AS
+CREATE OR REPLACE VIEW public.v_user_open_balance
+WITH (security_invoker = on) AS
 WITH shares AS (
   SELECT
     s.user_id,
@@ -257,6 +259,9 @@ LEFT JOIN shares s ON s.user_id = p.id;
 
 COMMENT ON VIEW public.v_user_open_balance IS
   'Saldo corrente per utente sulle spese nel saldo (v_expense_shares.in_balance): aperte, e non future in attesa della loro data. net_position e'' la differenza tra anticipato e dovuto.';
+
+-- Saldo e quote si leggono solo dopo l'accesso.
+REVOKE SELECT ON public.v_expense_shares, public.v_user_open_balance FROM anon;
 
 
 -- ============================================================
@@ -1535,6 +1540,59 @@ COMMENT ON FUNCTION public.anticipate_subscription_charge IS
 
 REVOKE ALL ON FUNCTION public.anticipate_subscription_charge FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.anticipate_subscription_charge TO authenticated;
+
+
+-- ============================================================
+-- 17. CHIAVI API DEGLI AGENTI AI (server MCP, /api/mcp)
+-- ------------------------------------------------------------
+-- docs/migrations/2026-12-29_mcp.sql. Ogni chiave e' di una
+-- persona; qui sta solo l'impronta. Revocare = eliminare la riga.
+-- ============================================================
+
+CREATE TABLE public.mcp_api_keys (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  name         text NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 40),
+  key_hash     text NOT NULL UNIQUE CHECK (key_hash ~ '^[0-9a-f]{64}$'),
+  key_hint     text NOT NULL CHECK (length(key_hint) <= 12),
+  can_write    boolean NOT NULL DEFAULT false,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+
+COMMENT ON TABLE public.mcp_api_keys IS
+  'Chiavi API degli agenti AI collegati a /api/mcp. Solo l''impronta SHA-256, mai la chiave in chiaro.';
+COMMENT ON COLUMN public.mcp_api_keys.user_id IS
+  'La persona per conto della quale l''agente agisce.';
+COMMENT ON COLUMN public.mcp_api_keys.key_hint IS
+  'Gli ultimi caratteri della chiave, per riconoscerla nell''elenco.';
+COMMENT ON COLUMN public.mcp_api_keys.can_write IS
+  'false = sola lettura: i tool che scrivono non vengono nemmeno elencati.';
+
+CREATE INDEX idx_mcp_api_keys_user ON public.mcp_api_keys (user_id);
+
+-- Ognuno vede, crea e revoca solo le proprie. Nessuna policy di
+-- UPDATE: last_used_at lo scrive /api/mcp con il service role.
+ALTER TABLE public.mcp_api_keys ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "mcp_api_keys_select_own"
+  ON public.mcp_api_keys FOR SELECT
+  TO authenticated
+  USING (public.is_authorized_user() AND user_id = auth.uid());
+
+CREATE POLICY "mcp_api_keys_insert_own"
+  ON public.mcp_api_keys FOR INSERT
+  TO authenticated
+  WITH CHECK (public.is_authorized_user() AND user_id = auth.uid());
+
+CREATE POLICY "mcp_api_keys_delete_own"
+  ON public.mcp_api_keys FOR DELETE
+  TO authenticated
+  USING (public.is_authorized_user() AND user_id = auth.uid());
+
+REVOKE ALL ON public.mcp_api_keys FROM anon;
+GRANT SELECT, INSERT, DELETE ON public.mcp_api_keys TO authenticated;
+GRANT ALL ON public.mcp_api_keys TO service_role;
 
 
 -- ============================================================

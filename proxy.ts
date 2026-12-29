@@ -6,8 +6,13 @@ export async function proxy(request: NextRequest) {
   // sessione: si autentica da solo con il secret condiviso, quindi va escluso
   // dal controllo di autenticazione (altrimenti verrebbe rediretto a /landing).
   // Stesso discorso per la sveglia oraria degli abbonamenti (pg_cron di
-  // Supabase): si autentica con CRON_SECRET nella rotta.
+  // Supabase): si autentica con CRON_SECRET nella rotta. E per gli agenti AI
+  // su /api/mcp, che portano la loro API key. I client MCP cercano poi i
+  // metadati OAuth sotto /.well-known/: non ci sono, e devono ricevere un 404
+  // e non la vetrina.
   if (
+    request.nextUrl.pathname === '/api/mcp' ||
+    request.nextUrl.pathname.startsWith('/.well-known/') ||
     request.nextUrl.pathname.startsWith('/api/telegram/') ||
     request.nextUrl.pathname.startsWith('/api/cron/')
   ) {

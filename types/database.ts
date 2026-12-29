@@ -374,6 +374,47 @@ export type Database = {
           },
         ]
       }
+      mcp_api_keys: {
+        Row: {
+          can_write: boolean
+          created_at: string
+          id: string
+          key_hash: string
+          key_hint: string
+          last_used_at: string | null
+          name: string
+          user_id: string
+        }
+        Insert: {
+          can_write?: boolean
+          created_at?: string
+          id?: string
+          key_hash: string
+          key_hint: string
+          last_used_at?: string | null
+          name: string
+          user_id: string
+        }
+        Update: {
+          can_write?: boolean
+          created_at?: string
+          id?: string
+          key_hash?: string
+          key_hint?: string
+          last_used_at?: string | null
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_api_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           color: string | null

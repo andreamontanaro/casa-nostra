@@ -88,6 +88,7 @@ L'applicazione definisce rotte pubbliche e rotte private.
 * `/api/energia` → `app/api/energia/route.ts`: Potenza istantanea e consumi da Fastweb Power Control per la schermata Energia (richiede sessione; legge e scrive la sessione MyFastweb con il service role, vedi `04-api-surface.md`).
 * `/api/telegram/webhook` → `app/api/telegram/webhook/route.ts`: Riceve gli update del bot Telegram; si autentica con il secret condiviso, non con la sessione.
 * `/api/cron/abbonamenti` → `app/api/cron/abbonamenti/route.ts`: Sveglia oraria degli abbonamenti, chiamata da `pg_cron` di Supabase; si autentica con `CRON_SECRET`, non con la sessione (vedi `04-api-surface.md`).
+* `/api/mcp` → `app/api/mcp/route.ts`: Server MCP per gli agenti AI; si autentica con una API key personale (`Authorization: Bearer`), non con la sessione (vedi `04-api-surface.md`).
 * `/condividi` → `app/condividi/route.ts`: `action` del `share_target` del manifest. Di norma il POST con la foto non arriva mai qui: lo intercetta il service worker `public/sw.js` (scope `/` in produzione), che parcheggia il file nella Cache Storage e manda a `/lista?condiviso=1`. La Route Handler risponde solo quando il worker non è ancora attivo, rimandando alla lista con un messaggio (`?condiviso=non-pronto`).
 
 ### Rotte Pubbliche
@@ -116,7 +117,7 @@ L'applicazione definisce rotte pubbliche e rotte private.
 A causa dell'utilizzo di **Next.js 16**, il file standard `middleware.ts` è deprecato e sostituito da `proxy.ts` nella root del progetto → `proxy.ts`.
 
 La funzione `proxy(request)` intercetta tutte le richieste HTTP corrispondenti al matcher ed esegue i seguenti passaggi di sicurezza:
-0. **Esclusione del webhook Telegram e del cron**: le richieste su `/api/telegram/*` e `/api/cron/*` proseguono senza controlli, perché arrivano dai server di Telegram o da `pg_cron` di Supabase e non hanno cookie di sessione: verrebbero altrimenti redirette a `/landing`. Quei percorsi si autenticano da soli con il secret condiviso (`TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`) → `proxy.ts`.
+0. **Esclusione del webhook Telegram e del cron**: le richieste su `/api/telegram/*` e `/api/cron/*` proseguono senza controlli, perché arrivano dai server di Telegram o da `pg_cron` di Supabase e non hanno cookie di sessione: verrebbero altrimenti redirette a `/landing`. Quei percorsi si autenticano da soli con il secret condiviso (`TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`) → `proxy.ts`. Passano anche `/api/mcp`, che controlla la sua API key, e `/.well-known/*`, dove i client MCP cercano metadati OAuth che non ci sono: devono ricevere un 404, non la vetrina.
 1. **Refresh della Sessione**: Recupera la sessione utente tramite `supabase.auth.getUser()` ed aggiorna i cookie di sessione per mantenere l'autenticazione attiva → `proxy.ts#L26`.
 2. **Controllo Autenticazione & Redirect**:
    * Se l'utente **non è autenticato** e richiede una risorsa privata (qualsiasi rotta tranne `/landing` e `/login`), viene reindirizzato a `/landing` → `proxy.ts#L33`.
